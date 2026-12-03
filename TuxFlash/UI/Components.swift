@@ -1,15 +1,69 @@
 import AppKit
 import SwiftUI
 
-enum FormRowLayout {
-    static let labelWidth: CGFloat = 126
+/// The label column is as wide as the longest *visible* label (in the current
+/// language), measured at runtime: no wasted gap between short labels and their
+/// controls, and every row still lines up on one grid. Rows inside a hidden
+/// Reveal / SwitchReveal pane do not count; the column glides to its new width.
+private struct FormLabelWidthKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
-/// Fixed-width label column + control, so all rows line up.
+private struct FormLabelWidthEnvironmentKey: EnvironmentKey {
+    static let defaultValue: CGFloat? = nil
+}
+
+extension EnvironmentValues {
+    var formLabelWidth: CGFloat? {
+        get { self[FormLabelWidthEnvironmentKey.self] }
+        set { self[FormLabelWidthEnvironmentKey.self] = newValue }
+    }
+}
+
+extension View {
+    /// Rows of hidden content must not widen the label column.
+    fileprivate func countsFormLabels(_ counts: Bool) -> some View {
+        transformPreference(FormLabelWidthKey.self) { if !counts { $0 = 0 } }
+    }
+
+    /// Applied once to a container of FormRows: measures their labels and gives
+    /// all of them the width of the widest one.
+    func alignsFormLabels() -> some View {
+        modifier(FormLabelAligner())
+    }
+}
+
+private struct FormLabelAligner: ViewModifier {
+    private let width = State(initialValue: CGFloat(0))
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.formLabelWidth, width.wrappedValue > 0 ? width.wrappedValue : nil)
+            .onPreferenceChange(FormLabelWidthKey.self) { measured in
+                let new = ceil(measured)
+                guard new != width.wrappedValue else { return }
+                if width.wrappedValue == 0 {
+                    width.wrappedValue = new
+                } else {
+                    // Widening is quick, so it is done before the incoming pane fades in
+                    // and a long label never overlaps its control; narrowing is gentle.
+                    let animation = new > width.wrappedValue ? Animation.easeOut(duration: 0.1) : LayoutAnimation.swiftUI
+                    withAnimation(animation) { width.wrappedValue = new }
+                }
+            }
+    }
+}
+
+/// Label column + control, so all rows line up.
 struct FormRow<Content: View>: View {
     let label: LocalizedStringKey
     let alignment: VerticalAlignment
     @ViewBuilder let content: Content
+    @Environment(\.formLabelWidth) private var labelWidth
+
+    /// Gap between the label column and the controls.
+    static var gap: CGFloat { 14 }
 
     init(_ label: LocalizedStringKey, alignment: VerticalAlignment = .firstTextBaseline, @ViewBuilder content: () -> Content) {
         self.label = label
@@ -18,9 +72,13 @@ struct FormRow<Content: View>: View {
     }
 
     var body: some View {
-        HStack(alignment: alignment, spacing: 8) {
+        HStack(alignment: alignment, spacing: Self.gap) {
             Text(label)
-                .frame(width: FormRowLayout.labelWidth, alignment: .leading)
+                .fixedSize()
+                .background(GeometryReader { proxy in
+                    Color.clear.preference(key: FormLabelWidthKey.self, value: proxy.size.width)
+                })
+                .frame(width: labelWidth, alignment: .leading)
             content
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -75,6 +133,7 @@ struct Reveal<Content: View>: View {
             })
             .onPreferenceChange(RevealHeightKey.self) { measured.wrappedValue = $0 }
             .transformPreference(RevealHeightKey.self) { $0 = 0 } // do not leak into an outer Reveal
+            .countsFormLabels(isVisible)
             .frame(height: isVisible ? measured.wrappedValue : 0, alignment: .top)
             .clipped()
             .opacity(isVisible ? 1 : 0)
@@ -119,6 +178,7 @@ struct SwitchReveal<First: View, Second: View>: View {
             })
             .onPreferenceChange(RevealHeightKey.self) { height.wrappedValue = $0 }
             .transformPreference(RevealHeightKey.self) { $0 = 0 }
+            .countsFormLabels(visible)
             .opacity(visible ? 1 : 0)
             .animation(visible ? .easeOut(duration: 0.16).delay(0.09) : .easeOut(duration: 0.1), value: visible)
             .allowsHitTesting(visible)

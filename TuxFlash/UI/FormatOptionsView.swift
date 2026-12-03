@@ -4,7 +4,7 @@ struct FormatOptionsView: View {
     @EnvironmentObject private var state: AppState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             FormRow("Схема розділів", alignment: .center) {
                 SlidingSegmentedPicker(
                     selection: $state.partitionScheme,

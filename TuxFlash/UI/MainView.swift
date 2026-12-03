@@ -8,7 +8,7 @@ struct MainView: View {
 
     /// Gap between rows. Rows carry it as bottom padding (not VStack spacing), so a
     /// collapsed drawer leaves no empty gap behind.
-    private let rowGap: CGFloat = 8
+    private let rowGap: CGFloat = 10
 
     var body: some View {
         // The window, not SwiftUI, owns its size: WindowSizeFitter animates it to the
@@ -18,6 +18,7 @@ struct MainView: View {
         Color.clear
             .overlay(alignment: .top) {
                 content
+                    .alignsFormLabels()
                     .padding(16)
                     .frame(width: Self.width)
                     .fixedSize(horizontal: false, vertical: true)
@@ -67,13 +68,12 @@ struct MainView: View {
             FormRow("Пристрій") { DevicePicker() }
                 .padding(.bottom, rowGap)
 
-            FormRow("Дія") {
+            FormRow("Дія", alignment: .top) {
                 Picker("Дія", selection: $state.mode.animation(LayoutAnimation.swiftUI)) {
                     Text("Записати образ").tag(AppState.Mode.writeImage)
                     Text("Форматувати").tag(AppState.Mode.format)
                 }
                 .pickerStyle(.radioGroup)
-                .horizontalRadioGroupLayout()
                 .labelsHidden()
                 .disabled(state.isRunning)
             }
