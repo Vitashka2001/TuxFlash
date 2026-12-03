@@ -7,6 +7,8 @@ struct TuxFlashApp: App {
     @StateObject private var state: AppState
 
     init() {
+        // Before any text is looked up: English unless the user chose otherwise.
+        AppLanguage.applyAtLaunch()
         let log = LogStore()
         _log = StateObject(wrappedValue: log)
         _state = StateObject(wrappedValue: AppState(log: log))
@@ -20,7 +22,7 @@ struct TuxFlashApp: App {
         }
         // The height is driven by WindowHeightFitter (animated, top edge fixed).
         .windowResizability(.contentMinSize)
-        .commands { AppCommands(state: state) }
+        .commands { AppCommands(state: state, languages: LanguageSettings.shared) }
 
         Window("Інструкція", id: WindowID.guide) {
             GuideView()
@@ -32,9 +34,17 @@ struct TuxFlashApp: App {
 /// Menu items: the journal drawer (⌘L) and the guide in the Help menu (⌘?).
 private struct AppCommands: Commands {
     @ObservedObject var state: AppState
+    @ObservedObject var languages: LanguageSettings
     @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
+        // TuxFlash menu → Language ▸ English / Українська / System default.
+        CommandGroup(after: .appInfo) {
+            Divider()
+            Picker(L("Мова"), selection: Binding(get: { languages.choice }, set: { languages.choose($0) })) {
+                ForEach(AppLanguage.allCases) { Text(verbatim: $0.title).tag($0) }
+            }
+        }
         CommandGroup(after: .toolbar) {
             Button(state.logExpanded ? L("Сховати журнал") : L("Показати журнал")) {
                 withAnimation(LayoutAnimation.swiftUI) { state.logExpanded.toggle() }
@@ -70,6 +80,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "light"?: NSApp.appearance = NSAppearance(named: .aqua)
         case "dark"?: NSApp.appearance = NSAppearance(named: .darkAqua)
         default: break
+        }
+        // TUXFLASH_DEBUG_DUMP_MENU=1: prints the app menu (menus cannot be screenshotted without Accessibility).
+        if ProcessInfo.processInfo.environment["TUXFLASH_DEBUG_DUMP_MENU"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                func dump(_ menu: NSMenu, _ depth: Int) {
+                    for item in menu.items {
+                        let mark = item.state == .on ? " ✓" : ""
+                        FileHandle.standardError.write(Data("\(String(repeating: "  ", count: depth))\(item.isSeparatorItem ? "—" : item.title)\(mark)\n".utf8))
+                        if let submenu = item.submenu, depth < 2 { dump(submenu, depth + 1) }
+                    }
+                }
+                if let app = NSApp.mainMenu?.items.first?.submenu { dump(app, 0) }
+            }
         }
         #endif
         // SwiftUI puts the caret into the first text field; start without it.

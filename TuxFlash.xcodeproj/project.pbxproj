@@ -326,7 +326,7 @@
 				};
 			};
 			buildConfigurationList = 7FF66958046898054679F60C /* Build configuration list for PBXProject "TuxFlash" */;
-			developmentRegion = uk;
+			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				Base,

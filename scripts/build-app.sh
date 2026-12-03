@@ -1,13 +1,18 @@
 #!/bin/sh
-# Builds build/TuxFlash.app with only the Command Line Tools (no Xcode):
-# SwiftPM release binary + Info.plist + .icns icon, ad-hoc signed with the
-# hardened runtime. With Xcode installed, prefer:
-#   xcodebuild -scheme TuxFlash -configuration Release build
+# Builds build/TuxFlash.app with only the Command Line Tools (Xcode works too):
+# SwiftPM release binary (universal when possible) + Info.plist + .icns icon +
+# localizations, signed with the hardened runtime.
+#
+# Environment (all optional):
+#   SIGN_IDENTITY  codesign identity, e.g. "Developer ID Application: Name (TEAMID)".
+#                  Default "-" = ad-hoc signature (fine for local use).
+#   VERSION        overrides MARKETING_VERSION from project.yml (CI sets it from the tag).
 set -eu
 cd "$(dirname "$0")/.."
 
-VERSION=$(awk '/MARKETING_VERSION:/ { print $2; exit }' project.yml)
+VERSION=${VERSION:-$(awk '/MARKETING_VERSION:/ { print $2; exit }' project.yml)}
 BUILD=$(awk '/CURRENT_PROJECT_VERSION:/ { print $2; exit }' project.yml)
+SIGN_IDENTITY=${SIGN_IDENTITY:--}
 APP=build/TuxFlash.app
 
 # Universal if the toolchain can do it, otherwise the native architecture.
@@ -41,6 +46,10 @@ iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
 cp -R TuxFlash/Resources/*.lproj "$APP/Contents/Resources/"
 rm -rf "$ICONSET"
 
-codesign --force --options runtime --sign - "$APP"
+if [ "$SIGN_IDENTITY" = "-" ]; then
+    codesign --force --options runtime --sign - "$APP"
+else
+    codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP"
+fi
 codesign --verify --strict "$APP"
 echo "Built $APP ($(lipo -archs "$APP/Contents/MacOS/TuxFlash"))"

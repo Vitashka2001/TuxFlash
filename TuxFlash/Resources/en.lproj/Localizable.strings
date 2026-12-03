@@ -54,6 +54,7 @@
 "Перевіряти після запису" = "Verify after writing";
 "Прочитати записане з флешки й порівняти SHA-256 з образом" = "Read the stick back and compare its SHA-256 with the image";
 "Мова інтерфейсу" = "Language";
+"Мова" = "Language";
 "Як у системі" = "System default";
 "Журнал" = "Log";
 "Статус" = "Status";

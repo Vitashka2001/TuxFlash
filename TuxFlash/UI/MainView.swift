@@ -162,7 +162,7 @@ struct MainView: View {
 /// Contents of «Додаткові опції».
 private struct AdvancedOptions: View {
     @EnvironmentObject private var state: AppState
-    private let language = State(initialValue: AppLanguage.current)
+    @ObservedObject private var languages = LanguageSettings.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -178,8 +178,8 @@ private struct AdvancedOptions: View {
             HStack(spacing: 8) {
                 Text("Мова інтерфейсу")
                 Picker("Мова інтерфейсу", selection: Binding(
-                    get: { language.wrappedValue },
-                    set: { choose($0) }
+                    get: { languages.choice },
+                    set: { languages.choose($0) }
                 )) {
                     ForEach(AppLanguage.allCases) { Text(verbatim: $0.title).tag($0) }
                 }
@@ -189,14 +189,5 @@ private struct AdvancedOptions: View {
             .padding(.top, 8)
         }
         .padding(.leading, 18)
-    }
-
-    private func choose(_ choice: AppLanguage) {
-        guard choice != language.wrappedValue else { return }
-        language.wrappedValue = choice
-        AppLanguage.select(choice)
-        guard AppLanguage.canRelaunch, !state.isRunning, Dialogs.confirmRelaunchForLanguage() else { return }
-        AppLanguage.relaunchAfterQuit = true
-        NSApp.terminate(nil)
     }
 }

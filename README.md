@@ -1,66 +1,132 @@
-# TuxFlash
+<p align="center">
+  <img src="TuxFlash/Assets.xcassets/AppIcon.appiconset/icon_256x256.png" width="128" height="128" alt="TuxFlash icon">
+</p>
 
-Нативна macOS-програма для запису завантажувальних Linux-флешок з образів `.iso` / `.img`
-(побайтово, режим DD) та форматування флешок (FAT32 / exFAT, MBR / GPT).
+<h1 align="center">TuxFlash</h1>
 
-Повне ТЗ — у [SPEC.md](SPEC.md).
+<p align="center">
+  A small native macOS app that makes bootable Linux USB sticks and formats drives.<br>
+  <a href="#installation">Install</a> · <a href="#usage">Usage</a> · <a href="docs/DEVELOPMENT.md">Development</a> · <a href="README.uk.md">Українською</a>
+</p>
 
-## Вимоги
+<p align="center">
+  <img src="docs/images/main-light.png" width="380" alt="TuxFlash main window">
+  &nbsp;
+  <img src="docs/images/format-dark.png" width="380" alt="Formatting options in dark mode">
+</p>
 
-- macOS 13 Ventura або новіша
-- Xcode 15+ (Swift 5.9+) для збірки `.app`
+## Features
 
-## Збірка
+- **Write Linux images** — `.iso` / `.img` written byte by byte (like `dd`), so hybrid ISOs of Ubuntu, Fedora,
+  Debian, Mint, Arch and others boot straight from the stick. Drag an image onto the window or choose it.
+- **Verify** — SHA-256 is calculated while writing; paste the sum from the distribution's site (even a whole
+  `SHA256SUMS` line) and TuxFlash compares it. Optionally reads the stick back to check every byte.
+- **Format** — FAT32 or exFAT, MBR or GPT, with a volume label; quick or full (zero-fill) format.
+- **Restore stick** — one click turns a stick that held a Linux image back into a normal FAT32 drive.
+- **Safe by design** — only external disks are listed (never the system disk), disks over 256 GB are hidden by
+  default, every erase is confirmed by name and size, and the stick is re-checked right before writing.
+- **No helper, no `sudo`** — raw disk access goes through macOS's own `authopen` password prompt;
+  TuxFlash never sees your password.
+- **Native and small** — Swift/SwiftUI, universal (Apple silicon + Intel), no third-party dependencies,
+  English and Ukrainian interface, built-in guide.
 
-Xcode-проєкт генерується з `project.yml` ([XcodeGen](https://github.com/yonaskolb/XcodeGen)) і вже лежить у репозиторії:
+Windows installer images are intentionally not supported — see
+[why, and what to use instead](#windows-images).
+
+## Installation
+
+Requires **macOS 13 Ventura or later** (Apple silicon or Intel).
+
+### Disk image (recommended)
+
+1. Download `TuxFlash-<version>.dmg` from the [latest release](https://github.com/Vitashka2001/TuxFlash/releases/latest).
+2. Open it and drag **TuxFlash** onto **Applications**.
+3. First launch — see [Opening the app the first time](#opening-the-app-the-first-time).
+
+### Zip archive
+
+Download `TuxFlash-<version>.zip` from the same release, unzip it and move `TuxFlash.app` to
+`/Applications`. Each release also lists the SHA-256 of both files in `SHA256SUMS.txt`:
 
 ```sh
-xcodebuild -scheme TuxFlash -configuration Release build
-xcodebuild -scheme TuxFlash test
+shasum -a 256 TuxFlash-*.dmg   # compare with SHA256SUMS.txt
 ```
 
-Після зміни структури файлів перегенеруйте проєкт: `xcodegen generate`.
+### Build from source
 
-Без Xcode (лише Command Line Tools) можна зібрати повноцінний підписаний `.app`
-(універсальний, з іконкою, Hardened Runtime, ad-hoc підпис):
+No Xcode needed — the Command Line Tools are enough (`xcode-select --install`):
 
 ```sh
-./scripts/build-app.sh     # → build/TuxFlash.app
+git clone https://github.com/Vitashka2001/TuxFlash.git
+cd TuxFlash
+./scripts/build-app.sh                 # → build/TuxFlash.app
+cp -R build/TuxFlash.app /Applications/
 ```
 
-Для швидкої перевірки коду: `swift build && .build/debug/TuxFlash` (без `.app` не працюють системні сповіщення).
+`./scripts/make-dmg.sh` additionally packages it as a `.dmg` and `.zip`.
+With Xcode you can also open `TuxFlash.xcodeproj`, or build with
+`xcodebuild -scheme TuxFlash -configuration Release build`. Details: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
-> Command Line Tools не мають XCTest і плагінів макросів, тому тести запускаються лише з Xcode,
-> а у SwiftUI-коді замість макросу `@State` використовується `State(initialValue:)`.
+### Opening the app the first time
 
-Іконка генерується скриптом `swift scripts/make-icon.swift`.
+Release builds are not notarized by Apple yet, so macOS asks for confirmation once:
 
-Налагодження інтерфейсу (лише Debug-збірка, напр. `.build/debug/TuxFlash`):
-`TUXFLASH_DEBUG_APPEARANCE=light|dark`, `TUXFLASH_DEBUG_MODE=format`,
-`TUXFLASH_DEBUG_FORCE_HOVER=1` (усі ефекти наведення одразу),
-`TUXFLASH_DEBUG_DRAWERS=log,advanced|none` (які шторки відкрито),
-`TUXFLASH_DEBUG_OPEN_GUIDE=1` (відкрити «Інструкцію»),
-`TUXFLASH_DEBUG_DEMO=1` (шторки, режим і бічна панель «Інструкції» перемикаються кожні 2 с — для знімків анімації).
+- **macOS 15 Sequoia and later:** open TuxFlash, click **Done** in the warning, then go to
+  **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to TuxFlash.
+- **macOS 13–14:** Control-click TuxFlash in Applications, choose **Open**, then **Open** again.
+- Or, in Terminal: `xattr -dr com.apple.quarantine /Applications/TuxFlash.app`
 
-### Локалізація
+Apps you build yourself open without this step.
 
-Інтерфейс — українською й англійською. Ключі — самі українські тексти (мова розробки),
-переклад — у `TuxFlash/Resources/en.lproj/Localizable.strings`. У коді рядки беруться через
-`L("Текст %@", значення)` (без інтерполяції в ключі) або як літерали SwiftUI (`Text("…")`, `Button("…")`).
-Текст «Інструкції» лежить обома мовами поруч у `UI/GuideContent.swift`.
-Перевірка, що все перекладено: `python3 scripts/check-strings.py`.
-Мова перемикається в «Додаткових опціях» (з перезапуском); для разового запуску:
-`.build/debug/TuxFlash -AppleLanguages '(en)'` (Debug-збірці потрібні `.lproj` поруч:
-`cp -R TuxFlash/Resources/*.lproj .build/debug/`).
+## Usage
 
-Ручний тест-план із реальною флешкою — у [TESTING.md](TESTING.md).
+1. Insert a USB stick. If it is the only one, TuxFlash selects it.
+2. Keep **Write image**, drop an `.iso` / `.img` onto the window (or click **Choose…**).
+3. Optionally paste the image's SHA-256.
+4. Click **Start**, check the device name in the confirmation and enter your Mac password when asked.
+5. Wait for **Done** — the stick is ejected and can be unplugged.
 
-## Статус
+To format, switch **Action** to **Format**. The **Guide** button (⌘?) explains every control,
+booting from the stick (boot menu keys, Secure Boot, Intel Macs), formatting recipes and troubleshooting.
 
-| Етап | Що входить | Стан |
-|---|---|---|
-| 1 | Каркас, вікно, живий список флешок | ✅ |
-| 2 | Форматування, «Відновити флешку» | ✅ |
-| 3 | Запис образу | ✅ |
-| 4 | Верифікація, SHA-256 | ✅ |
-| 5 | Полірування: сповіщення, drag & drop, іконка, помилки | ✅ |
+<p align="center">
+  <img src="docs/images/guide-light.png" width="520" alt="Built-in guide">
+</p>
+
+**Language.** TuxFlash starts in English. Switch to Ukrainian (or the system language) in
+**TuxFlash → Language** in the menu bar or in **Advanced options**; the app relaunches in the new language.
+
+**Log.** The **Log** drawer (⌘L) shows every step, including the exact `diskutil` commands with the
+**Everything** filter. It can be copied or saved when reporting a problem.
+
+<p align="center">
+  <img src="docs/images/log-dark.png" width="380" alt="Log drawer">
+</p>
+
+### Windows images
+
+TuxFlash refuses Windows installer ISOs on purpose: they are not hybrid images (a byte-by-byte copy does not
+boot), and their `install.wim` is larger than 4 GB, which does not fit on FAT32 while macOS cannot write NTFS.
+Use Microsoft's Media Creation Tool on a Windows PC, or follow the manual steps in the built-in guide
+(**Guide → Windows images**).
+
+## How it works
+
+- Disks are discovered with DiskArbitration; the disks backing `/` and `/System/Volumes/Data` are found
+  through IOKit and can never be selected.
+- `/usr/libexec/authopen` opens `/dev/rdiskN` after the system password prompt and passes the file
+  descriptor back over a socket (`SCM_RIGHTS`) — the same approach as other well-known imaging tools.
+- While writing, automatic mounting of the stick is blocked, the Mac is kept awake, and data is written
+  in aligned 4 MiB blocks with the cache disabled, hashed on the fly and optionally read back.
+- Formatting uses `diskutil eraseDisk`.
+
+## Contributing
+
+Bug reports and pull requests are welcome. Please attach the log (Log drawer → **Everything** → copy)
+to bug reports. Before a pull request run `swift build`, `swift test` and
+`python3 scripts/check-strings.py`, and go through the relevant parts of the
+[manual test plan](docs/TESTING.md).
+
+## License
+
+[MIT](LICENSE)

@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 
 /// Looks up a UI string in Localizable.strings. Keys are the Ukrainian texts
-/// themselves (the development language), so a missing translation falls back
+/// themselves (the source language), so a missing translation falls back
 /// to Ukrainian. Every placeholder is `%@` (or positional `%1$@` in a
 /// translation); arguments of any type are inserted as their description.
 /// Never build a key with string interpolation, or the lookup silently misses.
@@ -15,40 +15,55 @@ func L(_ key: String, _ args: Any...) -> String {
     return String(format: format, arguments: args.map { String(describing: $0) as NSString })
 }
 
-/// Interface language. macOS picks the localization from `AppleLanguages` in the
-/// app's own defaults domain, so a change takes effect after a relaunch.
+/// Interface language. English unless the user picks another one (in «Додаткові
+/// опції» or the app menu → Language). macOS takes the localization from
+/// `AppleLanguages` in the app's own defaults domain, so the choice is written there
+/// at launch, before any text is looked up, and a change takes effect after a relaunch.
 enum AppLanguage: String, CaseIterable, Identifiable {
-    case system, ukrainian = "uk", english = "en"
+    case english = "en", ukrainian = "uk", system
 
     var id: String { rawValue }
 
     /// Language names are always in their own language, so they can be found from either UI.
     var title: String {
         switch self {
-        case .system: return L("Як у системі")
-        case .ukrainian: return "Українська" // l10n-ignore: always in its own language
         case .english: return "English"
+        case .ukrainian: return "Українська" // l10n-ignore: always in its own language
+        case .system: return L("Як у системі")
         }
     }
 
-    private static let defaultsKey = "AppleLanguages"
+    private static let choiceKey = "interfaceLanguage"
+    private static let appleLanguagesKey = "AppleLanguages"
 
     private static var domainName: String {
         Bundle.main.bundleIdentifier ?? ProcessInfo.processInfo.processName
     }
 
-    /// The choice stored in the app's domain (`UserDefaults.standard` would also return the system list).
+    /// The stored choice; English by default.
     static var current: AppLanguage {
-        let languages = UserDefaults.standard.persistentDomain(forName: domainName)?[defaultsKey] as? [String]
-        guard let first = languages?.first else { return .system }
-        return first.hasPrefix("en") ? .english : first.hasPrefix("uk") ? .ukrainian : .system
+        if let raw = UserDefaults.standard.string(forKey: choiceKey), let choice = AppLanguage(rawValue: raw) {
+            return choice
+        }
+        // Picked before this setting existed: an `AppleLanguages` override in the app's domain.
+        let languages = UserDefaults.standard.persistentDomain(forName: domainName)?[appleLanguagesKey] as? [String]
+        return languages?.first?.hasPrefix("uk") == true ? .ukrainian : .english
+    }
+
+    /// First thing at launch: makes macOS pick the localization of the stored choice.
+    static func applyAtLaunch() {
+        apply(current)
     }
 
     static func select(_ language: AppLanguage) {
-        if language == .system {
-            UserDefaults.standard.removeObject(forKey: defaultsKey)
-        } else {
-            UserDefaults.standard.set([language.rawValue], forKey: defaultsKey)
+        UserDefaults.standard.set(language.rawValue, forKey: choiceKey)
+        apply(language)
+    }
+
+    private static func apply(_ language: AppLanguage) {
+        switch language {
+        case .system: UserDefaults.standard.removeObject(forKey: appleLanguagesKey)
+        case .english, .ukrainian: UserDefaults.standard.set([language.rawValue], forKey: appleLanguagesKey)
         }
     }
 
@@ -75,5 +90,24 @@ enum AppLanguage: String, CaseIterable, Identifiable {
             Bundle.main.bundlePath,
         ]
         try? process.run()
+    }
+}
+
+/// The language choice shared by «Додаткові опції» and the app menu.
+@MainActor
+final class LanguageSettings: ObservableObject {
+    static let shared = LanguageSettings()
+
+    @Published private(set) var choice = AppLanguage.current
+
+    /// Saves the choice and offers to relaunch, since the language changes on the next launch.
+    func choose(_ language: AppLanguage) {
+        guard language != choice else { return }
+        choice = language
+        AppLanguage.select(language)
+        guard AppLanguage.canRelaunch, AppState.current?.isRunning != true,
+              Dialogs.confirmRelaunchForLanguage() else { return }
+        AppLanguage.relaunchAfterQuit = true
+        NSApp.terminate(nil)
     }
 }

@@ -1,0 +1,24 @@
+# Changelog
+
+All notable changes to TuxFlash. Versions follow [Semantic Versioning](https://semver.org).
+
+## [0.1.0] — 2026-12-04
+
+First public release.
+
+### Added
+- Write `.iso` / `.img` images byte by byte to USB sticks and SD cards, with SHA-256 calculated while
+  writing, comparison with a pasted checksum (also a whole `SHA256SUMS` line) and optional read-back verification.
+- Image inspection: hybrid ISO / plain ISO / raw image detection, volume label, Windows installer images refused.
+- Format as FAT32 or exFAT with MBR or GPT and a volume label; quick or full (zero-fill) format.
+- **Restore stick**: one click back to FAT32 / MBR / “USB” after a Linux image.
+- Safety: only external disks listed, system disks detected through IOKit, disks over 256 GB hidden by default,
+  confirmation with device name and size, re-check of the device right before writing, automatic mounting
+  blocked while writing, the Mac kept awake.
+- Raw disk access through the system `authopen` prompt — no helper tool, no `sudo`.
+- Log drawer with filters, copy and save; built-in guide (Linux and Windows images, formatting, troubleshooting).
+- English and Ukrainian interface (English by default), switchable in the app menu and in Advanced options.
+- Status messages that clear themselves; “can be unplugged” disappears when the stick is actually pulled out.
+- Drag & drop, system notifications, light and dark appearance, universal binary (Apple silicon + Intel).
+
+[0.1.0]: https://github.com/Vitashka2001/TuxFlash/releases/tag/v0.1.0
