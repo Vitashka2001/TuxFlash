@@ -27,8 +27,8 @@ extension View {
         transformPreference(FormLabelWidthKey.self) { if !counts { $0 = 0 } }
     }
 
-    /// Applied once to a container of FormRows: measures their labels and gives
-    /// all of them the width of the widest one.
+    /// Applied to a container of FormRows: measures their labels and gives all of
+    /// them the width of the widest one. Each container is its own grid.
     func alignsFormLabels() -> some View {
         modifier(FormLabelAligner())
     }
@@ -52,6 +52,9 @@ private struct FormLabelAligner: ViewModifier {
                     withAnimation(animation) { width.wrappedValue = new }
                 }
             }
+            // A nested grid (e.g. format options) keeps its labels to itself, so its
+            // longer labels never push the rows above it sideways.
+            .transformPreference(FormLabelWidthKey.self) { $0 = 0 }
     }
 }
 
@@ -179,6 +182,9 @@ struct SwitchReveal<First: View, Second: View>: View {
             .onPreferenceChange(RevealHeightKey.self) { height.wrappedValue = $0 }
             .transformPreference(RevealHeightKey.self) { $0 = 0 }
             .countsFormLabels(visible)
+            // Disabled too, not only transparent: the hidden pane lies right under the
+            // visible one, and its text fields would still show the I-beam cursor there.
+            .disabled(!visible)
             .opacity(visible ? 1 : 0)
             .animation(visible ? .easeOut(duration: 0.16).delay(0.09) : .easeOut(duration: 0.1), value: visible)
             .allowsHitTesting(visible)

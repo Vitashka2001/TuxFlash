@@ -69,8 +69,10 @@ struct DiskUtilClient {
         guard forced.succeeded else { throw OperationError.unmountFailed(forced.lastLine) }
     }
 
-    func eject(_ disk: DiskInfo) async {
-        _ = try? await run(["eject", disk.devicePath])
+    /// `diskutil eject`; nil when the command could not even be started.
+    @discardableResult
+    func eject(_ disk: DiskInfo) async -> ProcessResult? {
+        try? await run(["eject", disk.devicePath])
     }
 
     /// `diskutil eraseDisk`, first as the current user, then — only on a

@@ -200,6 +200,8 @@
 "Обрано образ: %@ (%@), тип: %@, мітка: %@" = "Image chosen: %@ (%@), type: %@, label: %@";
 "Не вдалося відкрити образ %@: %@" = "Could not open the image %@: %@";
 "Вилучення %@" = "Ejecting %@";
+"Вилучення не вдалося — пробую ще раз із примусовим відмонтуванням" = "Eject failed — retrying with a forced unmount";
+"Не вдалося вилучити флешку: %@" = "Could not eject the stick: %@";
 "Запис попри розбіжність SHA-256 (підтверджено користувачем)" = "Writing despite the SHA-256 mismatch (confirmed by the user)";
 "Скасування на запит користувача" = "Cancelling at the user's request";
 "Програму закрито під час операції" = "The app was quit during an operation";

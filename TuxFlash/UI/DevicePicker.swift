@@ -14,15 +14,23 @@ struct DevicePicker: View {
                     }
                 }
                 .labelsHidden()
-                .disabled(state.isRunning || state.visibleDisks.isEmpty)
+                .disabled(state.isRunning || state.isEjecting || state.visibleDisks.isEmpty)
 
                 Button { state.ejectSelectedDisk() } label: {
-                    Image(systemName: "eject")
-                        .frame(width: 16)
+                    ZStack {
+                        if state.isEjecting {
+                            ProgressView().controlSize(.small)
+                        } else {
+                            Image(systemName: "eject")
+                        }
+                    }
+                    // The whole square is the click target, not just the thin glyph.
+                    .frame(width: 22, height: 22)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.borderless)
-                .hoverHighlight()
-                .disabled(state.isRunning || state.selectedDisk == nil)
+                .hoverHighlight(padding: 0)
+                .disabled(state.isRunning || state.isEjecting || state.selectedDisk == nil)
                 .help(L("Безпечно вилучити флешку"))
             }
             if let disk = state.selectedDisk {

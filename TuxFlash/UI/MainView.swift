@@ -85,6 +85,7 @@ struct MainView: View {
                 VStack(alignment: .leading, spacing: rowGap) {
                     SectionHeader("Параметри форматування")
                     FormatOptionsView()
+                        .alignsFormLabels()
                 }
                 .padding(.bottom, rowGap)
             }

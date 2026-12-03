@@ -62,6 +62,8 @@ final class AppState: ObservableObject {
     }
 
     @Published private(set) var isRunning = false
+    /// The ⏏ button is working (eject can take a few seconds).
+    @Published private(set) var isEjecting = false
     @Published private(set) var progress = OperationProgress(phase: "")
     /// Outcome of the last operation, shown until the selection changes.
     @Published private(set) var result: OperationResult?
@@ -190,12 +192,30 @@ final class AppState: ObservableObject {
 
     /// Eject button next to the device list.
     func ejectSelectedDisk() {
-        guard !isRunning, let disk = selectedDisk else { return }
+        guard !isRunning, !isEjecting, let disk = selectedDisk else { return }
+        isEjecting = true
+        result = nil
         Task {
+            defer { isEjecting = false }
             log.info(L("Вилучення %@", disk.displayName))
-            await DiskUtilClient(log: log).eject(disk)
-            if monitor.currentInfo(bsdName: disk.bsdName) == nil {
+            let client = DiskUtilClient(log: log)
+            var outcome = await client.eject(disk)
+            if outcome?.succeeded != true, monitor.currentInfo(bsdName: disk.bsdName) != nil {
+                // Usually a volume busy for a moment (Spotlight, a Finder window).
+                log.warning(L("Вилучення не вдалося — пробую ще раз із примусовим відмонтуванням"))
+                try? await client.unmountDisk(disk)
+                outcome = await client.eject(disk)
+            }
+            // DiskArbitration reports the disappearance a little after diskutil returns.
+            for _ in 0..<30 where monitor.currentInfo(bsdName: disk.bsdName) != nil {
+                try? await Task.sleep(nanoseconds: 100_000_000)
+            }
+            if monitor.currentInfo(bsdName: disk.bsdName) == nil || outcome?.succeeded == true {
                 result = OperationResult(kind: .success, message: L("Флешку вилучено — її можна виймати"))
+            } else {
+                let reason = outcome?.lastLine ?? ""
+                log.error(L("Не вдалося вилучити флешку: %@", reason))
+                result = OperationResult(kind: .failure, message: L("Не вдалося вилучити флешку: %@", reason))
             }
         }
     }
