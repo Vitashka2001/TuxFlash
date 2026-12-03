@@ -17,13 +17,17 @@ final class AppState: ObservableObject {
 
     // MARK: Device
     @Published private(set) var visibleDisks: [DiskInfo] = []
-    @Published var selectedDiskID: String?
+    @Published var selectedDiskID: String? {
+        didSet { if selectedDiskID != oldValue { result = nil } }
+    }
     @Published var showLargeDisks = false {
         didSet { refreshVisibleDisks() }
     }
 
     // MARK: Mode & image
-    @Published var mode: Mode = .writeImage
+    @Published var mode: Mode = .writeImage {
+        didSet { if mode != oldValue { result = nil } }
+    }
     @Published private(set) var image: SelectedImage?
     @Published var expectedSHA256 = ""
     @Published var verifyAfterWrite = true
@@ -43,14 +47,25 @@ final class AppState: ObservableObject {
     @Published var isImportingImage = false
 
     // MARK: Status
+    struct OperationResult: Equatable {
+        enum Kind { case success, failure, cancelled }
+        let kind: Kind
+        let message: String
+    }
+
     @Published private(set) var isRunning = false
-    @Published private(set) var statusText = "Оберіть пристрій"
-    @Published private(set) var progress: Double?
-    @Published private(set) var progressDetail = ""
+    @Published private(set) var progress = OperationProgress(phase: "")
+    /// Outcome of the last operation, shown until the selection changes.
+    @Published private(set) var result: OperationResult?
+
+    /// For the app delegate's quit confirmation.
+    static weak var current: AppState?
 
     let log: LogStore
     private let monitor: DiskMonitor
     private var allDisks: [DiskInfo] = []
+    private var cancelToken: CancelToken?
+    private var operation: Task<Void, Never>?
 
     init(log: LogStore) {
         self.log = log
@@ -61,6 +76,7 @@ final class AppState: ObservableObject {
         }
         monitor.start()
         log.info("TuxFlash запущено")
+        Self.current = self
     }
 
     var selectedDisk: DiskInfo? {
@@ -112,14 +128,132 @@ final class AppState: ObservableObject {
 
     func start() {
         guard canStart else { return }
-        // Stage 1 skeleton: the operations themselves arrive in stages 2–3.
-        let what = mode == .writeImage ? "Запис образу" : "Форматування"
-        log.warning("\(what) ще не реалізовано у цій збірці")
-        statusText = "\(what) з'явиться в наступних етапах"
+        switch mode {
+        case .format:
+            let kind = FormatJob.Kind.format(
+                fileSystem: fileSystem, scheme: partitionScheme, label: volumeLabel, quick: quickFormat
+            )
+            let details = "Буде створено \(partitionScheme.title) + \(fileSystem.title), мітка «\(volumeLabel)»"
+                + (quickFormat ? "." : ", а перед цим увесь диск буде затерто нулями (це довго).")
+            runFormat(kind, title: "Форматування", details: details)
+        case .writeImage:
+            // Stage 3.
+            log.warning("Запис образу ще не реалізовано у цій збірці")
+            result = OperationResult(kind: .failure, message: "Запис образу з'явиться на етапі 3")
+        }
     }
 
+    /// «Відновити флешку»: wipe both edges + FAT32 / MBR / `USB` in one click.
+    func restoreDrive() {
+        guard !isRunning, let disk = selectedDisk, disk.isWritable else { return }
+        runFormat(.restore, title: "Відновлення флешки",
+                  details: "Таблиці розділів буде затерто, а флешку відформатовано у FAT32 (MBR) з міткою «USB».")
+    }
+
+    var canRestore: Bool { !isRunning && selectedDisk?.isWritable == true }
+
     func cancel() {
-        guard isRunning else { return }
+        guard isRunning, progress.isCancellable else { return }
+        log.warning("Скасування на запит користувача")
+        cancelToken?.cancel()
+        progress.phase = "Скасування…"
+        progress.isCancellable = false
+    }
+
+    /// Called on quit: stops the running operation if the user agrees.
+    func confirmQuit() -> Bool {
+        guard isRunning else { return true }
+        guard Dialogs.confirmQuitDuringOperation() else { return false }
+        log.warning("Програму закрито під час операції")
+        cancelToken?.cancel()
+        return true
+    }
+
+    // MARK: Operation flow
+
+    private func runFormat(_ kind: FormatJob.Kind, title: String, details: String) {
+        guard let disk = verifiedSelection() else { return }
+        guard Dialogs.confirmErase(disk, details: details) else {
+            log.info("\(title): скасовано в діалозі підтвердження")
+            return
+        }
+        // The stick could have been swapped while the dialog was open.
+        guard let confirmed = verifiedSelection(), confirmed.isSameDevice(as: disk) else { return }
+
+        let token = CancelToken()
+        let job = FormatJob(disk: confirmed, kind: kind, log: log, cancel: token) { [weak self] snapshot in
+            guard let self, self.isRunning, !token.isCancelled else { return }
+            self.progress = snapshot
+        }
+        begin(title: title, disk: confirmed, token: token)
+        operation = Task { [weak self] in
+            do {
+                try await job.run()
+                self?.finish(.success, "ГОТОВО — \(title.lowercased()) завершено", disk: confirmed)
+            } catch {
+                self?.fail(error, disk: confirmed)
+            }
+        }
+    }
+
+    /// Re-reads the selected disk from DiskArbitration and checks it is still the same device.
+    private func verifiedSelection() -> DiskInfo? {
+        guard let selected = selectedDisk else { return nil }
+        guard let current = monitor.currentInfo(bsdName: selected.bsdName), current.isSameDevice(as: selected) else {
+            log.error("Повторна перевірка: \(selected.bsdName) змінився або зник")
+            selectedDiskID = nil
+            result = OperationResult(kind: .failure, message: OperationError.diskChanged.userMessage)
+            return nil
+        }
+        guard current.isWritable else {
+            result = OperationResult(kind: .failure, message: OperationError.writeProtected.userMessage)
+            return nil
+        }
+        return current
+    }
+
+    private var sleepAssertion: SleepAssertion?
+
+    private func begin(title: String, disk: DiskInfo, token: CancelToken) {
+        log.info("\(title): \(disk.displayName)")
+        cancelToken = token
+        sleepAssertion = SleepAssertion(reason: "TuxFlash: \(title.lowercased())")
+        result = nil
+        progress = OperationProgress(phase: "Підготовка…", fraction: nil)
+        isRunning = true
+    }
+
+    private func finish(_ kind: OperationResult.Kind, _ message: String, disk: DiskInfo) {
+        isRunning = false
+        operation = nil
+        cancelToken = nil
+        sleepAssertion?.release()
+        sleepAssertion = nil
+        progress = OperationProgress(phase: "", fraction: kind == .success ? 1 : nil)
+        result = message.isEmpty ? nil : OperationResult(kind: kind, message: message)
+        guard !message.isEmpty else { return }
+        switch kind {
+        case .success: log.info(message)
+        case .cancelled: log.warning(message)
+        case .failure: log.error(message)
+        }
+    }
+
+    private func fail(_ error: Error, disk: DiskInfo) {
+        var opError = (error as? OperationError) ?? .commandFailed(error.localizedDescription)
+        if case .io = opError, monitor.currentInfo(bsdName: disk.bsdName) == nil {
+            log.error(opError.userMessage)
+            opError = .diskRemoved
+        }
+        switch opError {
+        case .authorizationCancelled:
+            log.info("Авторизацію скасовано користувачем")
+            finish(.cancelled, "", disk: disk) // back to the initial state, quietly
+        case .cancelled:
+            finish(.cancelled, opError.userMessage, disk: disk)
+        default:
+            finish(.failure, opError.userMessage, disk: disk)
+        }
     }
 
     // MARK: Private

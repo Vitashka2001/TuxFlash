@@ -29,7 +29,15 @@ struct FormatOptionsView: View {
                 .help("\(state.fileSystem.title): до \(state.fileSystem.maxLabelLength) символів")
             }
             FormRow("") {
-                Toggle("Швидке форматування", isOn: $state.quickFormat)
+                HStack {
+                    Toggle("Швидке форматування", isOn: $state.quickFormat)
+                        .help("Якщо вимкнути, перед форматуванням увесь диск буде затерто нулями")
+                    Spacer()
+                    Button("Відновити флешку") { state.restoreDrive() }
+                        .disabled(!state.canRestore)
+                        .help("Для флешок після запису Linux-образу, які macOS не може прочитати: "
+                              + "затирає таблиці розділів і форматує у FAT32 (MBR) з міткою «USB»")
+                }
             }
         }
         .disabled(state.isRunning)

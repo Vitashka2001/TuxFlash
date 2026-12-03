@@ -51,6 +51,7 @@ struct MainView: View {
                 if state.isRunning {
                     Button("СКАСУВАТИ") { state.cancel() }
                         .keyboardShortcut(.cancelAction)
+                        .disabled(!state.progress.isCancellable)
                 } else {
                     Button("СТАРТ") { state.start() }
                         .keyboardShortcut(.defaultAction)
