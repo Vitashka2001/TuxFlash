@@ -36,8 +36,8 @@ struct FormatOptionsView: View {
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
                         .help(state.fileSystem == .fat32
-                              ? "FAT32: до 11 символів, великі латинські літери, цифри й частина знаків"
-                              : "exFAT: до 15 символів")
+                              ? L("FAT32: до 11 символів, великі латинські літери, цифри й частина знаків")
+                              : L("exFAT: до 15 символів"))
                 }
             }
             FormRow("") {
@@ -57,8 +57,7 @@ struct FormatOptionsView: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
-                .help("Для флешок після запису Linux-образу, які macOS не може прочитати: "
-                      + "затирає таблиці розділів і форматує у FAT32 (MBR) з міткою «USB»")
+                .help(L("Для флешок після запису Linux-образу, які macOS не може прочитати: затирає таблиці розділів і форматує у FAT32 (MBR) з міткою «USB»"))
             }
         }
         .disabled(state.isRunning)

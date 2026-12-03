@@ -37,7 +37,21 @@ xcodebuild -scheme TuxFlash test
 
 Налагодження інтерфейсу (лише Debug-збірка, напр. `.build/debug/TuxFlash`):
 `TUXFLASH_DEBUG_APPEARANCE=light|dark`, `TUXFLASH_DEBUG_MODE=format`,
-`TUXFLASH_DEBUG_FORCE_HOVER=1` (усі ефекти наведення одразу), `TUXFLASH_DEBUG_OPEN_LOG=1`.
+`TUXFLASH_DEBUG_FORCE_HOVER=1` (усі ефекти наведення одразу),
+`TUXFLASH_DEBUG_DRAWERS=log,advanced|none` (які шторки відкрито),
+`TUXFLASH_DEBUG_OPEN_GUIDE=1` (відкрити «Інструкцію»),
+`TUXFLASH_DEBUG_DEMO=1` (шторки й режим перемикаються кожні 2 с — для знімків анімації).
+
+### Локалізація
+
+Інтерфейс — українською й англійською. Ключі — самі українські тексти (мова розробки),
+переклад — у `TuxFlash/Resources/en.lproj/Localizable.strings`. У коді рядки беруться через
+`L("Текст %@", значення)` (без інтерполяції в ключі) або як літерали SwiftUI (`Text("…")`, `Button("…")`).
+Текст «Інструкції» лежить обома мовами поруч у `UI/GuideContent.swift`.
+Перевірка, що все перекладено: `python3 scripts/check-strings.py`.
+Мова перемикається в «Додаткових опціях» (з перезапуском); для разового запуску:
+`.build/debug/TuxFlash -AppleLanguages '(en)'` (Debug-збірці потрібні `.lproj` поруч:
+`cp -R TuxFlash/Resources/*.lproj .build/debug/`).
 
 Ручний тест-план із реальною флешкою — у [TESTING.md](TESTING.md).
 

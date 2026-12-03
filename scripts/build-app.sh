@@ -37,6 +37,8 @@ ICONSET=build/AppIcon.iconset
 rm -rf "$ICONSET" && mkdir -p "$ICONSET"
 cp TuxFlash/Assets.xcassets/AppIcon.appiconset/*.png "$ICONSET/"
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
+# Localizations (Ukrainian keys, English translation).
+cp -R TuxFlash/Resources/*.lproj "$APP/Contents/Resources/"
 rm -rf "$ICONSET"
 
 codesign --force --options runtime --sign - "$APP"

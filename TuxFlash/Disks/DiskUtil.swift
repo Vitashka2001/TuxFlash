@@ -64,7 +64,7 @@ struct DiskUtilClient {
     func unmountDisk(_ disk: DiskInfo) async throws {
         let result = try await run(["unmountDisk", disk.devicePath])
         guard !result.succeeded else { return }
-        log.warning("Звичайне відмонтування не вдалося, пробую примусово")
+        log.warning(L("Звичайне відмонтування не вдалося, пробую примусово"))
         let forced = try await run(["unmountDisk", "force", disk.devicePath])
         guard forced.succeeded else { throw OperationError.unmountFailed(forced.lastLine) }
     }
@@ -94,8 +94,8 @@ struct DiskUtilClient {
             throw OperationError.commandFailed(result.lastLine)
         }
 
-        log.warning("diskutil потребує прав адміністратора — повтор через системний запит пароля")
-        log.command("osascript: \(DiskUtil.shellCommand(DiskUtil.executable, arguments)) (з правами адміністратора)")
+        log.warning(L("diskutil потребує прав адміністратора — повтор через системний запит пароля"))
+        log.command(L("osascript: %@ (з правами адміністратора)", DiskUtil.shellCommand(DiskUtil.executable, arguments)))
         let admin = try await ProcessRunner.run(
             DiskUtil.osascript, ["-e", DiskUtil.adminScript(DiskUtil.executable, arguments)]
         )
@@ -116,7 +116,7 @@ struct DiskUtilClient {
             }
         }
         if !result.succeeded {
-            log.error("diskutil завершився з кодом \(result.status)")
+            log.error(L("diskutil завершився з кодом %@", result.status))
         }
         return result
     }

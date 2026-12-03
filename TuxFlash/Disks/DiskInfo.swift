@@ -29,7 +29,7 @@ struct DiskInfo: Identifiable, Hashable {
         let m = model.trimmingCharacters(in: .whitespacesAndNewlines)
         if Self.genericVendors.contains(v.lowercased()) { v = "" }
         switch (v.isEmpty, m.isEmpty) {
-        case (true, true): return "Невідомий пристрій"
+        case (true, true): return L("Невідомий пристрій")
         case (true, false): return m
         case (false, true): return v
         case (false, false):
@@ -40,7 +40,7 @@ struct DiskInfo: Identifiable, Hashable {
     /// `SanDisk Ultra (disk4) — 29,8 ГБ`
     var displayName: String {
         var name = "\(productName) (\(bsdName)) — \(ByteFormat.size(sizeBytes))"
-        if !isWritable { name += " [лише читання]" }
+        if !isWritable { name += L(" [лише читання]") }
         return name
     }
 

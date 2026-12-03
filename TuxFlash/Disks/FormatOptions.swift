@@ -36,10 +36,10 @@ enum VolumeLabel {
 
         var message: String {
             switch self {
-            case .empty: return "Мітка тому не може бути порожньою"
-            case .tooLong(let max): return "Мітка тому — не більше \(max) символів"
-            case .invalidCharacter(let c): return "Недопустимий символ у мітці: «\(c)»"
-            case .leadingSpace: return "Мітка тому не може починатися з пробілу"
+            case .empty: return L("Мітка тому не може бути порожньою")
+            case .tooLong(let max): return L("Мітка тому — не більше %@ символів", max)
+            case .invalidCharacter(let c): return L("Недопустимий символ у мітці: «%@»", c)
+            case .leadingSpace: return L("Мітка тому не може починатися з пробілу")
             }
         }
     }

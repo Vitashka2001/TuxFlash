@@ -52,11 +52,11 @@ final class FormatJob {
         }
         if cancel.isCancelled { throw OperationError.cancelled }
 
-        onProgress(OperationProgress(phase: "Форматування…", fraction: nil))
+        onProgress(OperationProgress(phase: L("Форматування…"), fraction: nil))
         try await diskUtil.eraseDisk(disk, fileSystem: fileSystem, label: label, scheme: scheme) { [onProgress] line in
-            onProgress(OperationProgress(phase: "Форматування…", fraction: nil, detail: line))
+            onProgress(OperationProgress(phase: L("Форматування…"), fraction: nil, detail: line))
         }
-        log.info("Відформатовано \(disk.bsdName): \(fileSystem.title), \(scheme.title), мітка «\(label)»")
+        log.info(L("Відформатовано %@: %@, %@, мітка «%@»", disk.bsdName, fileSystem.title, scheme.title, label))
     }
 
     private func zeroFill(_ ranges: [Range<Int64>], diskUtil: DiskUtilClient) async throws {
@@ -64,7 +64,7 @@ final class FormatJob {
         defer { access.finish() }
 
         let total = ranges.reduce(Int64(0)) { $0 + Int64($1.count) }
-        let phase = total == disk.sizeBytes ? "Затирання нулями…" : "Затирання таблиць розділів…"
+        let phase = total == disk.sizeBytes ? L("Затирання нулями…") : L("Затирання таблиць розділів…")
         log.info("\(phase) \(ByteFormat.size(total))")
 
         let (fd, cancel, report) = (access.device.fd, self.cancel, onProgress)

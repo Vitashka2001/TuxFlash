@@ -7,10 +7,11 @@ enum Dialogs {
     static func confirmErase(_ disk: DiskInfo, details: String) -> Bool {
         let alert = NSAlert()
         alert.alertStyle = .critical
-        alert.messageText = "УВАГА: всі дані на \(disk.productName) (\(disk.bsdName), \(ByteFormat.size(disk.sizeBytes))) буде знищено. Продовжити?"
+        alert.messageText = L("УВАГА: всі дані на %@ (%@, %@) буде знищено. Продовжити?",
+                              disk.productName, disk.bsdName, ByteFormat.size(disk.sizeBytes))
         alert.informativeText = details
-        alert.addButton(withTitle: "Скасувати")
-        alert.addButton(withTitle: "Продовжити")
+        alert.addButton(withTitle: L("Скасувати"))
+        alert.addButton(withTitle: L("Продовжити"))
         // "Скасувати" is first, so Return does not destroy data by accident.
         return alert.runModal() == .alertSecondButtonReturn
     }
@@ -19,10 +20,10 @@ enum Dialogs {
     static func confirmChecksumMismatch() -> Bool {
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "SHA-256 образу не збігається з указаним"
-        alert.informativeText = "Образ може бути пошкодженим або підробленим. Все одно записати його?"
-        alert.addButton(withTitle: "Скасувати")
-        alert.addButton(withTitle: "Записати")
+        alert.messageText = L("SHA-256 образу не збігається з указаним")
+        alert.informativeText = L("Образ може бути пошкодженим або підробленим. Все одно записати його?")
+        alert.addButton(withTitle: L("Скасувати"))
+        alert.addButton(withTitle: L("Записати"))
         return alert.runModal() == .alertSecondButtonReturn
     }
 
@@ -30,10 +31,20 @@ enum Dialogs {
     static func confirmQuitDuringOperation() -> Bool {
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "Операція ще виконується"
-        alert.informativeText = "Якщо закрити програму зараз, флешка залишиться в непередбачуваному стані."
-        alert.addButton(withTitle: "Не закривати")
-        alert.addButton(withTitle: "Перервати й закрити")
+        alert.messageText = L("Операція ще виконується")
+        alert.informativeText = L("Якщо закрити програму зараз, флешка залишиться в непередбачуваному стані.")
+        alert.addButton(withTitle: L("Не закривати"))
+        alert.addButton(withTitle: L("Перервати й закрити"))
         return alert.runModal() == .alertSecondButtonReturn
+    }
+
+    /// The interface language changes after a relaunch; offer it right away.
+    static func confirmRelaunchForLanguage() -> Bool {
+        let alert = NSAlert()
+        alert.messageText = L("Мову буде змінено після перезапуску")
+        alert.informativeText = L("Перезапустити TuxFlash зараз?")
+        alert.addButton(withTitle: L("Перезапустити"))
+        alert.addButton(withTitle: L("Пізніше"))
+        return alert.runModal() == .alertFirstButtonReturn
     }
 }

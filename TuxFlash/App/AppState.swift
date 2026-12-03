@@ -38,6 +38,14 @@ final class AppState: ObservableObject {
     @Published private(set) var computedSHA256: String?
     @Published var verifyAfterWrite = true
 
+    // MARK: Drawers (remembered between launches)
+    @Published var advancedExpanded = UserDefaults.standard.bool(forKey: "advancedOptionsExpanded") {
+        didSet { UserDefaults.standard.set(advancedExpanded, forKey: "advancedOptionsExpanded") }
+    }
+    @Published var logExpanded = UserDefaults.standard.bool(forKey: "logExpanded") {
+        didSet { UserDefaults.standard.set(logExpanded, forKey: "logExpanded") }
+    }
+
     // MARK: Format options
     @Published var partitionScheme: PartitionScheme = .mbr
     @Published var fileSystem: FileSystem = .fat32 {
@@ -76,11 +84,17 @@ final class AppState: ObservableObject {
         }
         monitor.start()
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
-        log.info("TuxFlash \(version) запущено, macOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
+        log.info(L("TuxFlash %@ запущено, macOS %@", version, ProcessInfo.processInfo.operatingSystemVersionString))
         Self.current = self
         #if DEBUG
         // UI checks without clicking: TUXFLASH_DEBUG_MODE=format
-        if ProcessInfo.processInfo.environment["TUXFLASH_DEBUG_MODE"] == "format" { mode = .format }
+        let env = ProcessInfo.processInfo.environment
+        if env["TUXFLASH_DEBUG_MODE"] == "format" { mode = .format }
+        // TUXFLASH_DEBUG_DRAWERS=log,advanced | none
+        if let drawers = env["TUXFLASH_DEBUG_DRAWERS"] {
+            logExpanded = drawers.contains("log")
+            advancedExpanded = drawers.contains("advanced")
+        }
         #endif
     }
 
@@ -89,18 +103,18 @@ final class AppState: ObservableObject {
         return visibleDisks.first { $0.id == id }
     }
 
-    /// The first reason «СТАРТ» must stay disabled, or nil when ready.
+    /// The first reason «Старт» must stay disabled, or nil when ready.
     var blockingIssue: String? {
-        guard let disk = selectedDisk else { return "Оберіть пристрій" }
-        if !disk.isWritable { return "Флешка захищена від запису" }
+        guard let disk = selectedDisk else { return L("Оберіть пристрій") }
+        if !disk.isWritable { return L("Флешка захищена від запису") }
         switch mode {
         case .writeImage:
-            guard let image else { return "Оберіть образ" }
+            guard let image else { return L("Оберіть образ") }
             if let reason = image.report.blockingReason { return reason }
-            if checksumStatus == .invalid { return "SHA-256 має містити 64 шістнадцяткові символи" }
-            if image.sizeBytes == 0 { return "Файл образу порожній" }
+            if checksumStatus == .invalid { return L("SHA-256 має містити 64 шістнадцяткові символи") }
+            if image.sizeBytes == 0 { return L("Файл образу порожній") }
             if image.sizeBytes > disk.sizeBytes {
-                return "Образ (\(ByteFormat.size(image.sizeBytes))) більший за флешку (\(ByteFormat.size(disk.sizeBytes)))"
+                return L("Образ (%@) більший за флешку (%@)", ByteFormat.size(image.sizeBytes), ByteFormat.size(disk.sizeBytes))
             }
         case .format:
             if let problem = VolumeLabel.validate(volumeLabel, for: fileSystem) { return problem.message }
@@ -118,7 +132,7 @@ final class AppState: ObservableObject {
     var canComputeChecksum: Bool { !isRunning && image != nil }
 
     /// Status line shown when nothing is running.
-    var idleStatus: String { blockingIssue ?? "Готово до запуску" }
+    var idleStatus: String { blockingIssue ?? L("Готово до запуску") }
 
     // MARK: Actions
 
@@ -138,8 +152,8 @@ final class AppState: ObservableObject {
             Task { @MainActor [weak self] in
                 guard let self, let url, !self.isRunning else { return }
                 guard Self.isSupportedImage(url) else {
-                    self.log.warning("Перетягнуто непідтримуваний файл: \(url.lastPathComponent)")
-                    self.result = OperationResult(kind: .failure, message: "Підтримуються лише образи .iso та .img")
+                    self.log.warning(L("Перетягнуто непідтримуваний файл: %@", url.lastPathComponent))
+                    self.result = OperationResult(kind: .failure, message: L("Підтримуються лише образи .iso та .img"))
                     return
                 }
                 self.mode = .writeImage
@@ -155,20 +169,20 @@ final class AppState: ObservableObject {
                 let (size, report) = try await Task.detached(priority: .userInitiated) { () throws -> (Int64, ImageReport) in
                     let values = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
                     guard values.isRegularFile == true, let size = values.fileSize else {
-                        throw OperationError.imageRead("\(url.lastPathComponent) — не звичайний файл")
+                        throw OperationError.imageRead(L("%@ — не звичайний файл", url.lastPathComponent))
                     }
                     return (Int64(size), try ImageInspector.inspect(url: url))
                 }.value
                 image = SelectedImage(url: url, sizeBytes: size, report: report)
                 computedSHA256 = nil
                 result = nil
-                log.info("Обрано образ: \(url.lastPathComponent) (\(ByteFormat.size(size))), "
-                         + "тип: \(report.typeDescription), мітка: \(report.volumeLabel ?? "—")")
+                log.info(L("Обрано образ: %@ (%@), тип: %@, мітка: %@", url.lastPathComponent, ByteFormat.size(size),
+                           report.typeDescription, report.volumeLabel ?? "—"))
                 if let reason = report.blockingReason { log.warning(reason) }
                 if let warning = report.warning { log.warning(warning) }
             } catch {
                 let message = (error as? OperationError)?.userMessage ?? error.localizedDescription
-                log.error("Не вдалося відкрити образ \(url.lastPathComponent): \(message)")
+                log.error(L("Не вдалося відкрити образ %@: %@", url.lastPathComponent, message))
                 result = OperationResult(kind: .failure, message: message)
             }
         }
@@ -178,10 +192,10 @@ final class AppState: ObservableObject {
     func ejectSelectedDisk() {
         guard !isRunning, let disk = selectedDisk else { return }
         Task {
-            log.info("Вилучення \(disk.displayName)")
+            log.info(L("Вилучення %@", disk.displayName))
             await DiskUtilClient(log: log).eject(disk)
             if monitor.currentInfo(bsdName: disk.bsdName) == nil {
-                result = OperationResult(kind: .success, message: "Флешку вилучено — її можна виймати")
+                result = OperationResult(kind: .success, message: L("Флешку вилучено — її можна виймати"))
             }
         }
     }
@@ -198,20 +212,20 @@ final class AppState: ObservableObject {
             let kind = FormatJob.Kind.format(
                 fileSystem: fileSystem, scheme: partitionScheme, label: volumeLabel, quick: quickFormat
             )
-            let details = "Буде створено \(partitionScheme.title) + \(fileSystem.title), мітка «\(volumeLabel)»"
-                + (quickFormat ? "." : ", а перед цим увесь диск буде затерто нулями (це довго).")
-            runFormat(kind, title: "Форматування", details: details)
+            let details = L("Буде створено %@ + %@, мітка «%@»", partitionScheme.title, fileSystem.title, volumeLabel)
+                + (quickFormat ? "." : L(", а перед цим увесь диск буде затерто нулями (це довго)."))
+            runFormat(kind, title: L("Форматування"), details: details)
         case .writeImage:
             guard let image else { return }
-            var details = "Образ \(image.fileName) (\(ByteFormat.size(image.sizeBytes))) буде записано побайтово."
+            var details = L("Образ %@ (%@) буде записано побайтово.", image.fileName, ByteFormat.size(image.sizeBytes))
             if let warning = image.report.warning { details += "\n\n⚠️ \(warning)." }
             if checksumStatus == .mismatch {
                 guard Dialogs.confirmChecksumMismatch() else { return }
-                log.warning("Запис попри розбіжність SHA-256 (підтверджено користувачем)")
+                log.warning(L("Запис попри розбіжність SHA-256 (підтверджено користувачем)"))
             }
             let expected = Hashing.normalizeSHA256(expectedSHA256)
             let verify = verifyAfterWrite
-            runOperation(title: "Запис образу", details: details) { disk, token, report in
+            runOperation(title: L("Запис образу"), details: details) { disk, token, report in
                 let job = WriteJob(disk: disk, image: image.url, imageSize: image.sizeBytes, verify: verify,
                                    log: self.log, cancel: token, onProgress: report)
                 return { [weak self] in
@@ -219,10 +233,10 @@ final class AppState: ObservableObject {
                     guard let hash = job.imageSHA256 else { return nil }
                     if self?.image?.url == image.url { self?.computedSHA256 = hash }
                     if let expected, expected != hash {
-                        return OperationResult(kind: .failure, message: "Записано, але SHA-256 образу не збігається з указаним — образ, ймовірно, пошкоджений")
+                        return OperationResult(kind: .failure, message: L("Записано, але SHA-256 образу не збігається з указаним — образ, ймовірно, пошкоджений"))
                     }
-                    let checked = verify ? ", перевірку пройдено" : ""
-                    return OperationResult(kind: .success, message: "ГОТОВО — образ записано\(checked). Флешку можна виймати")
+                    let checked = verify ? L(", перевірку пройдено") : ""
+                    return OperationResult(kind: .success, message: L("Готово — образ записано%@. Флешку можна виймати", checked))
                 }
             }
         }
@@ -236,11 +250,11 @@ final class AppState: ObservableObject {
             guard let self, self.isRunning, !token.isCancelled else { return }
             self.progress = snapshot
         }
-        begin(title: "Обчислення SHA-256", subject: image.fileName, token: token)
+        begin(title: L("Обчислення SHA-256"), subject: image.fileName, token: token)
         operation = Task { [weak self] in
             do {
                 let hash = try await Task.detached(priority: .userInitiated) {
-                    let throttle = ProgressThrottle(phase: "Обчислення SHA-256…", total: image.sizeBytes, report: report)
+                    let throttle = ProgressThrottle(phase: L("Обчислення SHA-256…"), total: image.sizeBytes, report: report)
                     return try Hashing.sha256(of: image.url, cancel: token, progress: throttle.update)
                 }.value
                 guard let self else { return }
@@ -248,14 +262,14 @@ final class AppState: ObservableObject {
                 self.log.info("SHA-256 \(image.fileName): \(hash)")
                 switch self.checksumStatus {
                 case .match:
-                    self.finish(.success, "SHA-256 збігається ✓")
+                    self.finish(.success, L("SHA-256 збігається ✓"))
                 case .mismatch:
-                    self.finish(.failure, "SHA-256 не збігається — образ пошкоджений або це інший файл")
+                    self.finish(.failure, L("SHA-256 не збігається — образ пошкоджений або це інший файл"))
                 default:
-                    self.finish(.success, "SHA-256 обчислено")
+                    self.finish(.success, L("SHA-256 обчислено"))
                 }
             } catch OperationError.cancelled {
-                self?.finish(.cancelled, "Обчислення SHA-256 скасовано")
+                self?.finish(.cancelled, L("Обчислення SHA-256 скасовано"))
             } catch {
                 self?.fail(error, disk: nil)
             }
@@ -265,17 +279,17 @@ final class AppState: ObservableObject {
     /// «Відновити флешку»: wipe both edges + FAT32 / MBR / `USB` in one click.
     func restoreDrive() {
         guard !isRunning, let disk = selectedDisk, disk.isWritable else { return }
-        runFormat(.restore, title: "Відновлення флешки",
-                  details: "Таблиці розділів буде затерто, а флешку відформатовано у FAT32 (MBR) з міткою «USB».")
+        runFormat(.restore, title: L("Відновлення флешки"),
+                  details: L("Таблиці розділів буде затерто, а флешку відформатовано у FAT32 (MBR) з міткою «USB»."))
     }
 
     var canRestore: Bool { !isRunning && selectedDisk?.isWritable == true }
 
     func cancel() {
         guard isRunning, progress.isCancellable else { return }
-        log.warning("Скасування на запит користувача")
+        log.warning(L("Скасування на запит користувача"))
         cancelToken?.cancel()
-        progress.phase = "Скасування…"
+        progress.phase = L("Скасування…")
         progress.isCancellable = false
     }
 
@@ -283,7 +297,7 @@ final class AppState: ObservableObject {
     func confirmQuit() -> Bool {
         guard isRunning, !quitConfirmed else { return true }
         guard Dialogs.confirmQuitDuringOperation() else { return false }
-        log.warning("Програму закрито під час операції")
+        log.warning(L("Програму закрито під час операції"))
         quitConfirmed = true
         cancelToken?.cancel()
         return true
@@ -310,7 +324,7 @@ final class AppState: ObservableObject {
     ) {
         guard let disk = verifiedSelection() else { return }
         guard Dialogs.confirmErase(disk, details: details) else {
-            log.info("\(title): скасовано в діалозі підтвердження")
+            log.info(L("%@: скасовано в діалозі підтвердження", title))
             return
         }
         // The stick could have been swapped while the dialog was open.
@@ -327,7 +341,7 @@ final class AppState: ObservableObject {
                 if let outcome = try await work() {
                     self?.finish(outcome.kind, outcome.message)
                 } else {
-                    self?.finish(.success, "ГОТОВО — \(title.lowercased()) завершено")
+                    self?.finish(.success, L("Готово — %@ завершено", title.lowercased()))
                 }
             } catch {
                 if case .io? = error as? OperationError {
@@ -343,7 +357,7 @@ final class AppState: ObservableObject {
     private func verifiedSelection() -> DiskInfo? {
         guard let selected = selectedDisk else { return nil }
         guard let current = monitor.currentInfo(bsdName: selected.bsdName), current.isSameDevice(as: selected) else {
-            log.error("Повторна перевірка: \(selected.bsdName) змінився або зник")
+            log.error(L("Повторна перевірка: %@ змінився або зник", selected.bsdName))
             selectedDiskID = nil
             result = OperationResult(kind: .failure, message: OperationError.diskChanged.userMessage)
             return nil
@@ -367,7 +381,7 @@ final class AppState: ObservableObject {
         cancelToken = token
         sleepAssertion = SleepAssertion(reason: "TuxFlash: \(title.lowercased())")
         result = nil
-        progress = OperationProgress(phase: "Підготовка…", fraction: nil)
+        progress = OperationProgress(phase: L("Підготовка…"), fraction: nil)
         isRunning = true
     }
 
@@ -384,9 +398,9 @@ final class AppState: ObservableObject {
         if notifyOnFinish {
             let title: String
             switch kind {
-            case .success: title = "TuxFlash — готово"
-            case .failure: title = "TuxFlash — помилка"
-            case .cancelled: title = "TuxFlash — скасовано"
+            case .success: title = L("TuxFlash — готово")
+            case .failure: title = L("TuxFlash — помилка")
+            case .cancelled: title = L("TuxFlash — скасовано")
             }
             Notifier.shared.post(title: title, body: message)
         }
@@ -398,12 +412,12 @@ final class AppState: ObservableObject {
     }
 
     private func fail(_ error: Error, disk: DiskInfo?) {
-        log.info("Технічні деталі: \(String(reflecting: error))")
+        log.info(L("Технічні деталі: %@", String(reflecting: error)))
         let opError = Self.humanize((error as? OperationError) ?? .commandFailed(error.localizedDescription),
                                     diskStillPresent: disk.map { monitor.currentInfo(bsdName: $0.bsdName) != nil } ?? true)
         switch opError {
         case .authorizationCancelled:
-            log.info("Авторизацію скасовано користувачем")
+            log.info(L("Авторизацію скасовано користувачем"))
             finish(.cancelled, "") // back to the initial state, quietly
         case .cancelled:
             finish(.cancelled, opError.userMessage)
@@ -434,12 +448,12 @@ final class AppState: ObservableObject {
         defer { isAdjustingSelection = false }
         if let id = selectedDiskID, !visibleDisks.contains(where: { $0.id == id }) {
             selectedDiskID = nil
-            log.info("Обраний пристрій \(id) більше недоступний — вибір скинуто")
+            log.info(L("Обраний пристрій %@ більше недоступний — вибір скинуто", id))
         }
         // A single stick is the obvious choice; the erase dialog still names it before anything happens.
         if selectedDiskID == nil, !isRunning, visibleDisks.count == 1, let only = visibleDisks.first {
             selectedDiskID = only.id
-            log.info("Автоматично обрано єдиний пристрій: \(only.displayName)")
+            log.info(L("Автоматично обрано єдиний пристрій: %@", only.displayName))
         }
     }
 }

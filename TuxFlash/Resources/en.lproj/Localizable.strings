@@ -1,0 +1,226 @@
+/* TuxFlash — English. Keys are the Ukrainian source texts.
+   Check coverage with scripts/check-strings.py. */
+
+/* Marker used by AppLanguage.isEnglishActive. */
+"uk" = "en";
+
+/* Units and numbers */
+"Б" = "B";
+"КБ" = "KB";
+"МБ" = "MB";
+"ГБ" = "GB";
+"ТБ" = "TB";
+"ПБ" = "PB";
+"МБ/с" = "MB/s";
+"залишилось ~%@" = "~%@ left";
+"код виходу %@" = "exit code %@";
+
+/* Main window */
+"Властивості пристрою" = "Device properties";
+"Пристрій" = "Device";
+"Дія" = "Action";
+"Записати образ" = "Write image";
+"Форматувати" = "Format";
+"Образ" = "Image";
+"Вибрати…" = "Choose…";
+"Перетягніть образ сюди" = "Drop an image here";
+"Натисніть, щоб обрати образ (.iso, .img), або перетягніть файл на вікно" = "Click to choose an image (.iso, .img), or drop the file onto the window";
+"необов'язково" = "optional";
+"Вставте SHA-256 із сайту дистрибутива (можна весь рядок із SHA256SUMS)" = "Paste the SHA-256 from the distribution's website (a whole line from SHA256SUMS is fine)";
+"Порахувати" = "Compute";
+"Обчислити SHA-256 файлу образу" = "Calculate the image file's SHA-256";
+"Скопіювати обчислений SHA-256" = "Copy the computed SHA-256";
+"мітка «%@»" = "label “%@”";
+"SHA-256 збігається" = "SHA-256 matches";
+"SHA-256 не збігається: %@" = "SHA-256 does not match: %@";
+"Потрібно 64 шістнадцяткові символи" = "64 hexadecimal characters are required";
+"Перевіриться під час запису або натисніть «Порахувати»" = "Checked while writing, or click “Compute”";
+"Параметри форматування" = "Format options";
+"Схема розділів" = "Partition scheme";
+"MBR — найсумісніший; GPT — для сучасних UEFI-систем" = "MBR is the most compatible; GPT is for modern UEFI systems";
+"Файлова система" = "File system";
+"FAT32 читає все, але файли до 4 ГБ; exFAT — без цього обмеження" = "FAT32 is read by everything but limits files to 4 GB; exFAT has no such limit";
+"Мітка тому" = "Volume label";
+"FAT32: до 11 символів, великі латинські літери, цифри й частина знаків" = "FAT32: up to 11 characters — upper-case Latin letters, digits and some symbols";
+"exFAT: до 15 символів" = "exFAT: up to 15 characters";
+"Швидке форматування" = "Quick format";
+"Якщо вимкнути, перед форматуванням увесь диск буде затерто нулями (довго)" = "When off, the whole disk is filled with zeros before formatting (slow)";
+"Відновлення" = "Restore";
+"Відновити флешку" = "Restore stick";
+"Для флешок після запису Linux-образу, які macOS не може прочитати: затирає таблиці розділів і форматує у FAT32 (MBR) з міткою «USB»" = "For sticks macOS cannot read after a Linux image was written: wipes the partition tables and formats as FAT32 (MBR) labelled “USB”";
+"Додаткові опції" = "Advanced options";
+"Показувати великі диски (понад 256 ГБ)" = "Show large disks (over 256 GB)";
+"Зовнішні диски більші за 256 ГБ зазвичай не флешки — тому за замовчуванням приховані" = "External disks over 256 GB are usually not USB sticks, so they are hidden by default";
+"Перевіряти після запису" = "Verify after writing";
+"Прочитати записане з флешки й порівняти SHA-256 з образом" = "Read the stick back and compare its SHA-256 with the image";
+"Мова інтерфейсу" = "Language";
+"Як у системі" = "System default";
+"перевірка після запису" = "verify after writing";
+"без перевірки" = "no verification";
+"великі диски показано" = "large disks shown";
+"великі диски приховано" = "large disks hidden";
+"Журнал" = "Log";
+"помилок: %@" = "errors: %@";
+"Статус" = "Status";
+"Інструкція" = "Guide";
+"Інструкція TuxFlash" = "TuxFlash Guide";
+"Як користуватися TuxFlash і як правильно записувати образи (⌘?)" = "How to use TuxFlash and write images correctly (⌘?)";
+"Старт" = "Start";
+"Почати" = "Begin";
+"Скасувати" = "Cancel";
+"Зупинити операцію" = "Stop the operation";
+"Цей крок не можна перервати" = "This step cannot be interrupted";
+"Закрити" = "Close";
+"Відпустіть, щоб обрати образ" = "Release to choose the image";
+"Натисніть, щоб згорнути" = "Click to collapse";
+"Натисніть, щоб розгорнути" = "Click to expand";
+"Показати журнал" = "Show Log";
+"Сховати журнал" = "Hide Log";
+"Показати додаткові опції" = "Show Advanced Options";
+"Сховати додаткові опції" = "Hide Advanced Options";
+
+/* Device list */
+"Флешок не знайдено — вставте флешку" = "No USB sticks found — insert one";
+"Оберіть пристрій…" = "Choose a device…";
+"Безпечно вилучити флешку" = "Safely eject the stick";
+"знімний" = "removable";
+"захищена від запису" = "write-protected";
+"%@ ГБ на упаковці" = "%@ GB on the package";
+"%@ байт; у списку — у двійкових ГБ (по 1024³ байт)" = "%@ bytes; the list shows binary GB (1024³ bytes)";
+" [лише читання]" = " [read-only]";
+"Невідомий пристрій" = "Unknown device";
+
+/* Log */
+"Події" = "Events";
+"Усе (з командами diskutil)" = "Everything (with diskutil commands)";
+"Тільки проблеми" = "Problems only";
+"Фільтр" = "Filter";
+"Записів немає" = "No entries";
+"Помилок у журналі" = "Errors in the log";
+"Скопіювати" = "Copy";
+"Скопійовано" = "Copied";
+"Скопіювати видимі записи" = "Copy the visible entries";
+"Зберегти журнал у файл…" = "Save the log to a file…";
+"Очистити журнал" = "Clear the log";
+"Не вдалося зберегти журнал: %@" = "Could not save the log: %@";
+
+/* Dialogs */
+"УВАГА: всі дані на %@ (%@, %@) буде знищено. Продовжити?" = "WARNING: all data on %@ (%@, %@) will be destroyed. Continue?";
+"Продовжити" = "Continue";
+"SHA-256 образу не збігається з указаним" = "The image's SHA-256 does not match the one entered";
+"Образ може бути пошкодженим або підробленим. Все одно записати його?" = "The image may be damaged or tampered with. Write it anyway?";
+"Записати" = "Write";
+"Операція ще виконується" = "An operation is still running";
+"Якщо закрити програму зараз, флешка залишиться в непередбачуваному стані." = "If you quit now, the stick will be left in an unpredictable state.";
+"Не закривати" = "Don't Quit";
+"Перервати й закрити" = "Stop and Quit";
+"Мову буде змінено після перезапуску" = "The language changes after a relaunch";
+"Перезапустити TuxFlash зараз?" = "Relaunch TuxFlash now?";
+"Перезапустити" = "Relaunch";
+"Пізніше" = "Later";
+
+/* Status and results */
+"Оберіть пристрій" = "Choose a device";
+"Оберіть образ" = "Choose an image";
+"Флешка захищена від запису" = "The stick is write-protected";
+"SHA-256 має містити 64 шістнадцяткові символи" = "SHA-256 must be 64 hexadecimal characters";
+"Файл образу порожній" = "The image file is empty";
+"Образ (%@) більший за флешку (%@)" = "The image (%@) is larger than the stick (%@)";
+"Готово до запуску" = "Ready to start";
+"Підтримуються лише образи .iso та .img" = "Only .iso and .img images are supported";
+"Флешку вилучено — її можна виймати" = "The stick was ejected — it can be unplugged";
+"Буде створено %@ + %@, мітка «%@»" = "%@ + %@ will be created, labelled “%@”";
+", а перед цим увесь диск буде затерто нулями (це довго)." = ", after first filling the whole disk with zeros (this takes long).";
+"Форматування" = "Formatting";
+"Образ %@ (%@) буде записано побайтово." = "The image %@ (%@) will be written byte by byte.";
+"Запис образу" = "Writing the image";
+"Записано, але SHA-256 образу не збігається з указаним — образ, ймовірно, пошкоджений" = "Written, but the image's SHA-256 does not match the one entered — the image is probably damaged";
+", перевірку пройдено" = ", verified";
+"Готово — образ записано%@. Флешку можна виймати" = "Done — the image was written%@. The stick can be unplugged";
+"Готово — %@ завершено" = "Done — %@ finished";
+"Обчислення SHA-256" = "Calculating SHA-256";
+"Обчислення SHA-256…" = "Calculating SHA-256…";
+"SHA-256 збігається ✓" = "SHA-256 matches ✓";
+"SHA-256 не збігається — образ пошкоджений або це інший файл" = "SHA-256 does not match — the image is damaged or it is a different file";
+"SHA-256 обчислено" = "SHA-256 calculated";
+"Обчислення SHA-256 скасовано" = "SHA-256 calculation cancelled";
+"Відновлення флешки" = "Restoring the stick";
+"Таблиці розділів буде затерто, а флешку відформатовано у FAT32 (MBR) з міткою «USB»." = "The partition tables will be wiped and the stick formatted as FAT32 (MBR) labelled “USB”.";
+"Скасування…" = "Cancelling…";
+"Підготовка…" = "Preparing…";
+"Відмонтування…" = "Unmounting…";
+"Очікування авторизації…" = "Waiting for authorization…";
+"Форматування…" = "Formatting…";
+"Затирання нулями…" = "Filling with zeros…";
+"Затирання таблиць розділів…" = "Wiping partition tables…";
+"Запис…" = "Writing…";
+"Перевірка…" = "Verifying…";
+"Вилучення флешки…" = "Ejecting the stick…";
+"TuxFlash — готово" = "TuxFlash — done";
+"TuxFlash — помилка" = "TuxFlash — error";
+"TuxFlash — скасовано" = "TuxFlash — cancelled";
+
+/* Errors */
+"Авторизацію скасовано" = "Authorization cancelled";
+"Не вдалося отримати доступ до диска: %@" = "Could not get access to the disk: %@";
+"Скасовано — флешка в непередбачуваному стані, відформатуйте її" = "Cancelled — the stick is in an unpredictable state, format it";
+"Пристрій змінився після вибору — оберіть його знову" = "The device changed after it was chosen — choose it again";
+"Флешку від'єднано під час операції" = "The stick was unplugged during the operation";
+"Не вдалося відмонтувати флешку (її використовує інша програма?): %@" = "Could not unmount the stick (is another app using it?): %@";
+"запису" = "write";
+"читання" = "read";
+"Помилка %@ на зміщенні %@ (%@ Б): %@" = "I/O error (%@) at offset %@ (%@ bytes): %@";
+"Перевірка не пройдена: флешка, ймовірно, несправна або підробна (фейковий об'єм)" = "Verification failed: the stick is probably faulty or fake (inflated capacity)";
+"Не вдалося прочитати образ: %@" = "Could not read the image: %@";
+"Помилка: %@" = "Error: %@";
+"Образ більший за флешку" = "The image is larger than the stick";
+"%@: файл коротший, ніж очікувалось (змінився під час запису?)" = "%@: the file is shorter than expected (did it change while writing?)";
+"Не вдалося виділити буфер пам'яті" = "Could not allocate a memory buffer";
+"%@ — не звичайний файл" = "%@ is not a regular file";
+"Мітка тому не може бути порожньою" = "The volume label cannot be empty";
+"Мітка тому — не більше %@ символів" = "The volume label can have at most %@ characters";
+"Недопустимий символ у мітці: «%@»" = "Character not allowed in the label: “%@”";
+"Мітка тому не може починатися з пробілу" = "The volume label cannot start with a space";
+
+/* Image inspection */
+"raw-образ (%@)" = "raw image (%@)";
+"невідомий формат" = "unknown format";
+"Windows-образи не підтримуються — TuxFlash записує лише Linux-образи" = "Windows images are not supported — TuxFlash writes Linux images only";
+"Образ не схожий на hybrid ISO і може не завантажитись з USB" = "The image does not look like a hybrid ISO and may not boot from USB";
+"У образі не знайдено таблиці розділів — він може не завантажитись" = "No partition table found in the image — it may not boot";
+
+/* Log messages */
+"TuxFlash %@ запущено, macOS %@" = "TuxFlash %@ started, macOS %@";
+"Системні диски (приховані): %@" = "System disks (hidden): %@";
+"Не вдалося створити сесію DiskArbitration" = "Could not create a DiskArbitration session";
+"Підключено: %@" = "Connected: %@";
+"Змінено: %@" = "Changed: %@";
+"Від'єднано: %@" = "Disconnected: %@";
+"Автоматично обрано єдиний пристрій: %@" = "Selected the only device automatically: %@";
+"Обраний пристрій %@ більше недоступний — вибір скинуто" = "The selected device %@ is no longer available — selection cleared";
+"Перетягнуто непідтримуваний файл: %@" = "Unsupported file dropped: %@";
+"Обрано образ: %@ (%@), тип: %@, мітка: %@" = "Image chosen: %@ (%@), type: %@, label: %@";
+"Не вдалося відкрити образ %@: %@" = "Could not open the image %@: %@";
+"Вилучення %@" = "Ejecting %@";
+"Запис попри розбіжність SHA-256 (підтверджено користувачем)" = "Writing despite the SHA-256 mismatch (confirmed by the user)";
+"Скасування на запит користувача" = "Cancelling at the user's request";
+"Програму закрито під час операції" = "The app was quit during an operation";
+"%@: скасовано в діалозі підтвердження" = "%@: cancelled in the confirmation dialog";
+"Повторна перевірка: %@ змінився або зник" = "Re-check: %@ changed or disappeared";
+"Технічні деталі: %@" = "Technical details: %@";
+"Авторизацію скасовано користувачем" = "Authorization cancelled by the user";
+"Не вдалося заблокувати автомонтування" = "Could not block automatic mounting";
+"authopen: відкриття %@" = "authopen: opening %@";
+"Доступ до %@ отримано" = "Access to %@ granted";
+"Відформатовано %@: %@, %@, мітка «%@»" = "Formatted %@: %@, %@, label “%@”";
+"Затирання перших і останніх 1 МіБ (залишки старої GPT)" = "Wiping the first and last 1 MiB (leftovers of an old GPT)";
+"Запис %@ (%@) → %@" = "Writing %@ (%@) → %@";
+"Записано за %@ (%@)" = "Written in %@ (%@)";
+"SHA-256 образу: %@" = "Image SHA-256: %@";
+"Перевірка: читання %@ з %@" = "Verifying: reading %@ from %@";
+"Перевірка пройдена за %@: SHA-256 збігається" = "Verified in %@: SHA-256 matches";
+"Перевірку після запису вимкнено" = "Verification after writing is off";
+"Звичайне відмонтування не вдалося, пробую примусово" = "Normal unmount failed, trying to force it";
+"diskutil потребує прав адміністратора — повтор через системний запит пароля" = "diskutil needs administrator rights — retrying via the system password prompt";
+"osascript: %@ (з правами адміністратора)" = "osascript: %@ (with administrator privileges)";
+"diskutil завершився з кодом %@" = "diskutil exited with code %@";

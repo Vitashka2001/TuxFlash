@@ -20,17 +20,17 @@ final class ExclusiveDiskAccess {
     ) async throws -> ExclusiveDiskAccess {
         // Block first, so nothing re-mounts between unmount and open.
         let blocker = MountBlocker(bsdName: disk.bsdName)
-        if blocker == nil { log.warning("Не вдалося заблокувати автомонтування") }
+        if blocker == nil { log.warning(L("Не вдалося заблокувати автомонтування")) }
 
         do {
-            onProgress(OperationProgress(phase: "Відмонтування…", fraction: nil))
+            onProgress(OperationProgress(phase: L("Відмонтування…"), fraction: nil))
             try await diskUtil.unmountDisk(disk)
 
-            onProgress(OperationProgress(phase: "Очікування авторизації…", fraction: nil))
-            log.info("authopen: відкриття \(disk.rawDevicePath)")
+            onProgress(OperationProgress(phase: L("Очікування авторизації…"), fraction: nil))
+            log.info(L("authopen: відкриття %@", disk.rawDevicePath))
             let device = try await AuthorizedDeviceOpener().open(bsdName: disk.bsdName)
             device.disableCache()
-            log.info("Доступ до \(disk.rawDevicePath) отримано")
+            log.info(L("Доступ до %@ отримано", disk.rawDevicePath))
             return ExclusiveDiskAccess(device: device, blocker: blocker)
         } catch {
             blocker?.release()

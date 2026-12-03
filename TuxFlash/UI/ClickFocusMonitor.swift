@@ -10,9 +10,21 @@ enum ClickFocusMonitor {
     static func install() {
         guard monitor == nil else { return }
         monitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { event in
-            MainActor.assumeIsolated { resignIfOutside(event) }
+            MainActor.assumeIsolated {
+                makeKeyIfNeeded(event)
+                resignIfOutside(event)
+            }
             return event
         }
+    }
+
+    /// A click into a non-key window of this app (e.g. the main window while the
+    /// guide is in front) should both focus it and press the control under the
+    /// cursor, not be spent on focusing only.
+    private static func makeKeyIfNeeded(_ event: NSEvent) {
+        guard let window = event.window, !window.isKeyWindow, window.canBecomeKey,
+              window.sheetParent == nil, window.attachedSheet == nil else { return }
+        window.makeKeyAndOrderFront(nil)
     }
 
     private static func resignIfOutside(_ event: NSEvent) {
@@ -25,7 +37,11 @@ enum ClickFocusMonitor {
               let hit = frameView.hitTest(frameView.convert(event.locationInWindow, from: nil)),
               !hit.isDescendant(of: field)
         else { return }
-        window.makeFirstResponder(nil)
+        // After the click is delivered: ending editing re-renders the view, and doing
+        // it first could move or rebuild the button under the cursor and eat the click.
+        DispatchQueue.main.async {
+            if window.firstResponder === editor { window.makeFirstResponder(nil) }
+        }
     }
 
     /// Removes the initial focus SwiftUI gives to the first text field.

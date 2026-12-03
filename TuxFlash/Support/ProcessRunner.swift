@@ -9,7 +9,7 @@ struct ProcessResult {
 
     /// Last non-empty output line — usually the most useful error text.
     var lastLine: String {
-        output.split(whereSeparator: \.isNewline).last.map(String.init) ?? "код виходу \(status)"
+        output.split(whereSeparator: \.isNewline).last.map(String.init) ?? L("код виходу %@", status)
     }
 }
 

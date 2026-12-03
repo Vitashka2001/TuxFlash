@@ -8,7 +8,7 @@ enum OperationError: Error, Equatable {
     /// The user dismissed the system authorization prompt.
     case authorizationCancelled
     case authorizationFailed(String)
-    /// The user pressed «СКАСУВАТИ».
+    /// The user pressed «Скасувати».
     case cancelled
     /// A different device now sits behind the selected BSD name.
     case diskChanged
@@ -27,28 +27,28 @@ enum OperationError: Error, Equatable {
     var userMessage: String {
         switch self {
         case .authorizationCancelled:
-            return "Авторизацію скасовано"
+            return L("Авторизацію скасовано")
         case .authorizationFailed(let details):
-            return "Не вдалося отримати доступ до диска: \(details)"
+            return L("Не вдалося отримати доступ до диска: %@", details)
         case .cancelled:
-            return "Скасовано — флешка в непередбачуваному стані, відформатуйте її"
+            return L("Скасовано — флешка в непередбачуваному стані, відформатуйте її")
         case .diskChanged:
-            return "Пристрій змінився після вибору — оберіть його знову"
+            return L("Пристрій змінився після вибору — оберіть його знову")
         case .diskRemoved:
-            return "Флешку від'єднано під час операції"
+            return L("Флешку від'єднано під час операції")
         case .writeProtected:
-            return "Флешка захищена від запису"
+            return L("Флешка захищена від запису")
         case .unmountFailed(let details):
-            return "Не вдалося відмонтувати флешку (її використовує інша програма?): \(details)"
+            return L("Не вдалося відмонтувати флешку (її використовує інша програма?): %@", details)
         case .io(let direction, let offset, let code):
-            let verb = direction == .write ? "запису" : "читання"
-            return "Помилка \(verb) на зміщенні \(ByteFormat.size(offset)) (\(offset) Б): \(String(cString: strerror(code)))"
+            let verb = direction == .write ? L("запису") : L("читання")
+            return L("Помилка %@ на зміщенні %@ (%@ Б): %@", verb, ByteFormat.size(offset), offset, String(cString: strerror(code)))
         case .verificationFailed:
-            return "Перевірка не пройдена: флешка, ймовірно, несправна або підробна (фейковий об'єм)"
+            return L("Перевірка не пройдена: флешка, ймовірно, несправна або підробна (фейковий об'єм)")
         case .imageRead(let details):
-            return "Не вдалося прочитати образ: \(details)"
+            return L("Не вдалося прочитати образ: %@", details)
         case .commandFailed(let details):
-            return "Помилка: \(details)"
+            return L("Помилка: %@", details)
         }
     }
 }

@@ -59,22 +59,22 @@ struct ImageReport: Equatable {
         switch kind {
         case .hybridISO: return "hybrid ISO (\(tables))"
         case .plainISO: return "ISO 9660"
-        case .rawImage: return "raw-образ (\(tables))"
-        case .unknown: return "невідомий формат"
+        case .rawImage: return L("raw-образ (%@)", tables)
+        case .unknown: return L("невідомий формат")
         }
     }
 
     /// Writing must not start.
     var blockingReason: String? {
-        isWindows ? "Windows-образи не підтримуються — TuxFlash записує лише Linux-образи" : nil
+        isWindows ? L("Windows-образи не підтримуються — TuxFlash записує лише Linux-образи") : nil
     }
 
     /// Writing is allowed, but the user should know.
     var warning: String? {
         guard !isWindows else { return nil }
         switch kind {
-        case .plainISO: return "Образ не схожий на hybrid ISO і може не завантажитись з USB"
-        case .unknown: return "У образі не знайдено таблиці розділів — він може не завантажитись"
+        case .plainISO: return L("Образ не схожий на hybrid ISO і може не завантажитись з USB")
+        case .unknown: return L("У образі не знайдено таблиці розділів — він може не завантажитись")
         case .hybridISO, .rawImage: return nil
         }
     }

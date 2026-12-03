@@ -16,7 +16,7 @@ struct ImagePicker: View {
                 HStack(spacing: 8) {
                     ImageField(image: state.image) { importing.wrappedValue = true }
                         .disabled(state.isRunning)
-                    Button("ВИБРАТИ") { importing.wrappedValue = true }
+                    Button("Вибрати…") { importing.wrappedValue = true }
                         .disabled(state.isRunning)
                         .hoverLift()
                 }
@@ -57,7 +57,7 @@ struct ImagePicker: View {
                             .lineLimit(1)
                             .truncationMode(.middle)
                         if let hash = state.computedSHA256 {
-                            CopyButton(text: { hash }, help: "Скопіювати обчислений SHA-256")
+                            CopyButton(text: { hash }, help: L("Скопіювати обчислений SHA-256"))
                         }
                     }
                     .font(.caption)
@@ -73,16 +73,16 @@ struct ImagePicker: View {
 
     private func summary(_ image: AppState.SelectedImage) -> String {
         var parts = [ByteFormat.size(image.sizeBytes), image.report.typeDescription]
-        if let label = image.report.volumeLabel { parts.append("мітка «\(label)»") }
+        if let label = image.report.volumeLabel { parts.append(L("мітка «%@»", label)) }
         return parts.joined(separator: " · ")
     }
 
     private var checksumLine: (text: String, symbol: String, color: Color)? {
         switch state.checksumStatus {
-        case .match: return ("SHA-256 збігається", "checkmark.seal.fill", .green)
-        case .mismatch: return ("SHA-256 не збігається: \(state.computedSHA256 ?? "")", "xmark.seal.fill", .red)
-        case .invalid: return ("Потрібно 64 шістнадцяткові символи", "exclamationmark.triangle.fill", .red)
-        case .notComputed: return ("Перевіриться під час запису або натисніть «Порахувати»", "clock", .secondary)
+        case .match: return (L("SHA-256 збігається"), "checkmark.seal.fill", .green)
+        case .mismatch: return (L("SHA-256 не збігається: %@", state.computedSHA256 ?? ""), "xmark.seal.fill", .red)
+        case .invalid: return (L("Потрібно 64 шістнадцяткові символи"), "exclamationmark.triangle.fill", .red)
+        case .notComputed: return (L("Перевіриться під час запису або натисніть «Порахувати»"), "clock", .secondary)
         case .empty:
             guard let hash = state.computedSHA256 else { return nil }
             return ("SHA-256: \(hash)", "number", .secondary)
@@ -103,7 +103,7 @@ private struct ImageField: View {
                 Image(systemName: image == nil ? "arrow.down.doc" : "opticaldisc")
                     .foregroundStyle(image == nil ? Color.secondary : Color.accentColor)
                     .frame(width: 16)
-                Text(image?.fileName ?? "Перетягніть .iso / .img сюди")
+                Text(image?.fileName ?? L("Перетягніть образ сюди"))
                     .foregroundStyle(image == nil ? .secondary : .primary)
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -118,6 +118,6 @@ private struct ImageField: View {
         .buttonStyle(.plain)
         .hoverLift()
         .opacity(isEnabled ? 1 : 0.6)
-        .help(image?.url.path ?? "Натисніть, щоб обрати образ, або перетягніть файл на вікно")
+        .help(image?.url.path ?? L("Натисніть, щоб обрати образ (.iso, .img), або перетягніть файл на вікно"))
     }
 }

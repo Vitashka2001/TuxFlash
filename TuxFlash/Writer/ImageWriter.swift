@@ -98,7 +98,7 @@ enum ImageWriter {
                 throw OperationError.imageRead("\(name): \(String(cString: strerror(errno)))")
             }
             if n == 0 {
-                throw OperationError.imageRead("\(name): файл коротший, ніж очікувалось (змінився під час запису?)")
+                throw OperationError.imageRead(L("%@: файл коротший, ніж очікувалось (змінився під час запису?)", name))
             }
             done += n
         }
@@ -113,7 +113,7 @@ final class AlignedBuffer {
     init(size: Int) throws {
         var raw: UnsafeMutableRawPointer?
         guard posix_memalign(&raw, Int(getpagesize()), size) == 0, let raw else {
-            throw OperationError.commandFailed("Не вдалося виділити буфер пам'яті")
+            throw OperationError.commandFailed(L("Не вдалося виділити буфер пам'яті"))
         }
         self.pointer = raw
         self.size = size

@@ -2,7 +2,8 @@ import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-struct LogView: View {
+/// The «Журнал» drawer of the main window: filter, copy/save/clear and the entries.
+struct LogPanel: View {
     @EnvironmentObject private var log: LogStore
 
     enum Filter: String, CaseIterable, Identifiable {
@@ -12,9 +13,9 @@ struct LogView: View {
 
         var title: String {
             switch self {
-            case .events: return "Події"
-            case .all: return "Усе (з командами diskutil)"
-            case .problems: return "Тільки проблеми"
+            case .events: return L("Події")
+            case .all: return L("Усе (з командами diskutil)")
+            case .problems: return L("Тільки проблеми")
             }
         }
 
@@ -37,11 +38,8 @@ struct LogView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: 6) {
             toolbar
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-            Divider()
             ScrollViewReader { proxy in
                 let entries = visibleEntries
                 List(entries) { entry in
@@ -50,55 +48,60 @@ struct LogView: View {
                         .listRowSeparator(.hidden)
                 }
                 .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .background(Color(nsColor: .textBackgroundColor).opacity(0.5))
                 .overlay {
                     if entries.isEmpty {
                         Text("Записів немає").foregroundStyle(.secondary)
                     }
                 }
+                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Color.primary.opacity(0.12)))
                 .onChange(of: entries.last?.id) { last in
                     if let last { proxy.scrollTo(last, anchor: .bottom) }
                 }
+                .onAppear {
+                    if let last = entries.last?.id { proxy.scrollTo(last, anchor: .bottom) }
+                }
             }
+            .frame(height: 170)
         }
-        .frame(minWidth: 520, minHeight: 300)
     }
 
     private var toolbar: some View {
         HStack(spacing: 10) {
-            Text("Журнал операцій").font(.headline)
-
             Picker("Фільтр", selection: filterState.projectedValue) {
-                ForEach(Filter.allCases) { Text($0.title).tag($0) }
+                ForEach(Filter.allCases) { Text(verbatim: $0.title).tag($0) }
             }
             .labelsHidden()
             .pickerStyle(.menu)
-            .frame(width: 220) // fixed: .fixedSize() can collapse the menu while the window opens
+            .frame(width: 230)
 
             let errors = log.entries.lazy.filter { $0.level == .error }.count
             if errors > 0 {
-                Label("\(errors)", systemImage: "xmark.octagon.fill")
+                Label(String(errors), systemImage: "xmark.octagon.fill")
                     .foregroundStyle(.red)
                     .font(.caption)
-                    .help("Помилок у журналі")
+                    .help(L("Помилок у журналі"))
             }
 
             Spacer()
 
-            CopyButton(text: { log.plainText(levels: filter.levels) }, help: "Скопіювати видимі записи")
+            CopyButton(text: { log.plainText(levels: filter.levels) }, help: L("Скопіювати видимі записи"))
 
             Button(action: saveToFile) {
                 Image(systemName: "square.and.arrow.down").frame(width: 16)
             }
             .buttonStyle(.borderless)
             .hoverHighlight()
-            .help("Зберегти журнал у файл…")
+            .help(L("Зберегти журнал у файл…"))
 
             Button { log.clear() } label: {
                 Image(systemName: "trash").frame(width: 16)
             }
             .buttonStyle(.borderless)
             .hoverHighlight()
-            .help("Очистити журнал")
+            .help(L("Очистити журнал"))
         }
     }
 
@@ -111,7 +114,7 @@ struct LogView: View {
         do {
             try log.plainText(levels: filter.levels).write(to: url, atomically: true, encoding: .utf8)
         } catch {
-            log.error("Не вдалося зберегти журнал: \(error.localizedDescription)")
+            log.error(L("Не вдалося зберегти журнал: %@", error.localizedDescription))
         }
     }
 }

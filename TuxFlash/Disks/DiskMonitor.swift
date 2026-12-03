@@ -133,13 +133,13 @@ final class DiskMonitor {
     init(log: LogStore) {
         self.log = log
         self.protectedDisks = SystemDisk.protectedWholeDisks()
-        log.info("Системні диски (приховані): \(protectedDisks.sorted().joined(separator: ", "))")
+        log.info(L("Системні диски (приховані): %@", protectedDisks.sorted().joined(separator: ", ")))
     }
 
     func start() {
         guard session == nil else { return }
         guard let session = DASessionCreate(kCFAllocatorDefault) else {
-            log.error("Не вдалося створити сесію DiskArbitration")
+            log.error(L("Не вдалося створити сесію DiskArbitration"))
             return
         }
         self.session = session
@@ -179,9 +179,9 @@ final class DiskMonitor {
         case .success(let info):
             let previous = byName.updateValue(info, forKey: info.bsdName)
             if previous == nil {
-                log.info("Підключено: \(info.displayName)")
+                log.info(L("Підключено: %@", info.displayName))
             } else if previous != info {
-                log.info("Змінено: \(info.displayName)")
+                log.info(L("Змінено: %@", info.displayName))
             } else {
                 return
             }
@@ -194,7 +194,7 @@ final class DiskMonitor {
     private func remove(_ disk: DADisk) {
         guard let bsdName = Self.bsdName(of: disk),
               let info = byName.removeValue(forKey: bsdName) else { return }
-        log.info("Від'єднано: \(info.displayName)")
+        log.info(L("Від'єднано: %@", info.displayName))
         publish()
     }
 

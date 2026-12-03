@@ -42,7 +42,7 @@ struct ThroughputMeter {
             parts.append(ByteFormat.speed(bytesPerSecond: speed))
         }
         if let eta = secondsRemaining(totalBytes: total) {
-            parts.append("залишилось ~\(ByteFormat.duration(seconds: eta))")
+            parts.append(L("залишилось ~%@", ByteFormat.duration(seconds: eta)))
         }
         return parts.joined(separator: " · ")
     }
