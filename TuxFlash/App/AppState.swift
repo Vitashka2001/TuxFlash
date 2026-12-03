@@ -12,6 +12,7 @@ final class AppState: ObservableObject {
     struct SelectedImage: Equatable {
         let url: URL
         let sizeBytes: Int64
+        let report: ImageReport
         var fileName: String { url.lastPathComponent }
     }
 
@@ -91,6 +92,8 @@ final class AppState: ObservableObject {
         switch mode {
         case .writeImage:
             guard let image else { return "Оберіть образ" }
+            if let reason = image.report.blockingReason { return reason }
+            if image.sizeBytes == 0 { return "Файл образу порожній" }
             if image.sizeBytes > disk.sizeBytes {
                 return "Образ (\(ByteFormat.size(image.sizeBytes))) більший за флешку (\(ByteFormat.size(disk.sizeBytes)))"
             }
@@ -108,16 +111,26 @@ final class AppState: ObservableObject {
     // MARK: Actions
 
     func selectImage(at url: URL) {
-        do {
-            let values = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
-            guard values.isRegularFile == true, let size = values.fileSize else {
-                log.error("Не вдалося прочитати образ: \(url.path)")
-                return
+        Task {
+            do {
+                let (size, report) = try await Task.detached(priority: .userInitiated) { () throws -> (Int64, ImageReport) in
+                    let values = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+                    guard values.isRegularFile == true, let size = values.fileSize else {
+                        throw OperationError.imageRead("\(url.lastPathComponent) — не звичайний файл")
+                    }
+                    return (Int64(size), try ImageInspector.inspect(url: url))
+                }.value
+                image = SelectedImage(url: url, sizeBytes: size, report: report)
+                result = nil
+                log.info("Обрано образ: \(url.lastPathComponent) (\(ByteFormat.size(size))), "
+                         + "тип: \(report.typeDescription), мітка: \(report.volumeLabel ?? "—")")
+                if let reason = report.blockingReason { log.warning(reason) }
+                if let warning = report.warning { log.warning(warning) }
+            } catch {
+                let message = (error as? OperationError)?.userMessage ?? error.localizedDescription
+                log.error("Не вдалося відкрити образ \(url.lastPathComponent): \(message)")
+                result = OperationResult(kind: .failure, message: message)
             }
-            image = SelectedImage(url: url, sizeBytes: Int64(size))
-            log.info("Обрано образ: \(url.lastPathComponent) (\(ByteFormat.size(Int64(size))))")
-        } catch {
-            log.error("Не вдалося відкрити образ \(url.lastPathComponent): \(error.localizedDescription)")
         }
     }
 
@@ -137,9 +150,14 @@ final class AppState: ObservableObject {
                 + (quickFormat ? "." : ", а перед цим увесь диск буде затерто нулями (це довго).")
             runFormat(kind, title: "Форматування", details: details)
         case .writeImage:
-            // Stage 3.
-            log.warning("Запис образу ще не реалізовано у цій збірці")
-            result = OperationResult(kind: .failure, message: "Запис образу з'явиться на етапі 3")
+            guard let image else { return }
+            var details = "Образ \(image.fileName) (\(ByteFormat.size(image.sizeBytes))) буде записано побайтово."
+            if let warning = image.report.warning { details += "\n\n⚠️ \(warning)." }
+            runOperation(title: "Запис образу", details: details) { disk, token, report in
+                let job = WriteJob(disk: disk, image: image.url, imageSize: image.sizeBytes,
+                                   log: self.log, cancel: token, onProgress: report)
+                return { try await job.run() }
+            }
         }
     }
 
@@ -162,16 +180,33 @@ final class AppState: ObservableObject {
 
     /// Called on quit: stops the running operation if the user agrees.
     func confirmQuit() -> Bool {
-        guard isRunning else { return true }
+        guard isRunning, !quitConfirmed else { return true }
         guard Dialogs.confirmQuitDuringOperation() else { return false }
         log.warning("Програму закрито під час операції")
+        quitConfirmed = true
         cancelToken?.cancel()
         return true
     }
 
+    /// Set once the user agreed to abort, so closing the window and then
+    /// terminating the app does not ask twice.
+    private var quitConfirmed = false
+
     // MARK: Operation flow
 
     private func runFormat(_ kind: FormatJob.Kind, title: String, details: String) {
+        runOperation(title: title, details: details) { disk, token, report in
+            let job = FormatJob(disk: disk, kind: kind, log: self.log, cancel: token, onProgress: report)
+            return { try await job.run() }
+        }
+    }
+
+    /// Shared flow: re-check → confirm → re-check → run → report (п.5.3, кроки 1–2, 11).
+    private func runOperation(
+        title: String,
+        details: String,
+        makeJob: (DiskInfo, CancelToken, @escaping @MainActor (OperationProgress) -> Void) -> () async throws -> Void
+    ) {
         guard let disk = verifiedSelection() else { return }
         guard Dialogs.confirmErase(disk, details: details) else {
             log.info("\(title): скасовано в діалозі підтвердження")
@@ -181,14 +216,14 @@ final class AppState: ObservableObject {
         guard let confirmed = verifiedSelection(), confirmed.isSameDevice(as: disk) else { return }
 
         let token = CancelToken()
-        let job = FormatJob(disk: confirmed, kind: kind, log: log, cancel: token) { [weak self] snapshot in
+        let work = makeJob(confirmed, token) { [weak self] snapshot in
             guard let self, self.isRunning, !token.isCancelled else { return }
             self.progress = snapshot
         }
         begin(title: title, disk: confirmed, token: token)
         operation = Task { [weak self] in
             do {
-                try await job.run()
+                try await work()
                 self?.finish(.success, "ГОТОВО — \(title.lowercased()) завершено", disk: confirmed)
             } catch {
                 self?.fail(error, disk: confirmed)

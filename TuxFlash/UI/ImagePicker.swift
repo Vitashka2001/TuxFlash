@@ -22,9 +22,17 @@ struct ImagePicker: View {
             }
             if let image = state.image {
                 FormRow("") {
-                    Text("Розмір: \(ByteFormat.size(image.sizeBytes))")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(summary(image))
+                            .foregroundStyle(.secondary)
+                        if let reason = image.report.blockingReason {
+                            Text(reason).foregroundStyle(.red)
+                        } else if let warning = image.report.warning {
+                            Text("⚠️ " + warning).foregroundStyle(.orange)
+                        }
+                    }
+                    .font(.caption)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
             }
             FormRow("SHA-256") {
@@ -43,5 +51,11 @@ struct ImagePicker: View {
                 state.selectImage(at: url)
             }
         }
+    }
+
+    private func summary(_ image: AppState.SelectedImage) -> String {
+        var parts = [ByteFormat.size(image.sizeBytes), image.report.typeDescription]
+        if let label = image.report.volumeLabel { parts.append("мітка «\(label)»") }
+        return parts.joined(separator: " · ")
     }
 }

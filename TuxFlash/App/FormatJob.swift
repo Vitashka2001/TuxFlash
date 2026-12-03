@@ -60,44 +60,17 @@ final class FormatJob {
     }
 
     private func zeroFill(_ ranges: [Range<Int64>], diskUtil: DiskUtilClient) async throws {
-        onProgress(OperationProgress(phase: "Відмонтування…", fraction: nil))
-        try await diskUtil.unmountDisk(disk)
-
-        let blocker = MountBlocker(bsdName: disk.bsdName)
-        if blocker == nil { log.warning("Не вдалося заблокувати автомонтування") }
-        defer { blocker?.release() }
-
-        onProgress(OperationProgress(phase: "Очікування авторизації…", fraction: nil))
-        log.info("authopen: відкриття \(disk.rawDevicePath)")
-        let device = try await AuthorizedDeviceOpener().open(bsdName: disk.bsdName)
-        defer { device.close() }
-        device.disableCache()
-        log.info("Доступ до \(disk.rawDevicePath) отримано")
+        let access = try await ExclusiveDiskAccess.acquire(disk, log: log, diskUtil: diskUtil, onProgress: onProgress)
+        defer { access.finish() }
 
         let total = ranges.reduce(Int64(0)) { $0 + Int64($1.count) }
         let phase = total == disk.sizeBytes ? "Затирання нулями…" : "Затирання таблиць розділів…"
         log.info("\(phase) \(ByteFormat.size(total))")
 
-        let fd = device.fd
-        let cancel = self.cancel
-        let report = onProgress
+        let (fd, cancel, report) = (access.device.fd, self.cancel, onProgress)
         try await Task.detached(priority: .userInitiated) {
-            var meter = ThroughputMeter()
-            var lastReport = 0.0
-            let start = ProcessInfo.processInfo.systemUptime
-            try DiskWiper.zero(fd: fd, ranges: ranges, cancel: cancel) { written in
-                let now = ProcessInfo.processInfo.systemUptime
-                meter.add(bytes: written, at: now - start)
-                guard now - lastReport >= 0.2 || written == total else { return }
-                lastReport = now
-                let snapshot = OperationProgress(
-                    phase: phase,
-                    fraction: Double(written) / Double(max(total, 1)),
-                    detail: meter.detail(done: written, total: total),
-                    isCancellable: true
-                )
-                Task { @MainActor in report(snapshot) }
-            }
+            let throttle = ProgressThrottle(phase: phase, total: total, report: report)
+            try DiskWiper.zero(fd: fd, ranges: ranges, cancel: cancel, progress: throttle.update)
             if fsync(fd) != 0 { throw OperationError.io(.write, offset: 0, errno: errno) }
         }.value
     }

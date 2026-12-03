@@ -16,6 +16,7 @@ enum OperationError: Error, Equatable {
     case writeProtected
     case unmountFailed(String)
     case io(IODirection, offset: Int64, errno: Int32)
+    case imageRead(String)
     case commandFailed(String)
 
     /// Silent errors return the UI to its idle state without an error message.
@@ -40,6 +41,8 @@ enum OperationError: Error, Equatable {
         case .io(let direction, let offset, let code):
             let verb = direction == .write ? "запису" : "читання"
             return "Помилка \(verb) на зміщенні \(ByteFormat.size(offset)) (\(offset) Б): \(String(cString: strerror(code)))"
+        case .imageRead(let details):
+            return "Не вдалося прочитати образ: \(details)"
         case .commandFailed(let details):
             return "Помилка: \(details)"
         }

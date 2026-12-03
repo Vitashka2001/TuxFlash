@@ -1,0 +1,81 @@
+import Foundation
+
+/// Byte-for-byte image writing to an already opened raw device (п.5.3, кроки 6–8).
+/// Blocking: run off the main thread.
+enum ImageWriter {
+    static let blockSize = 4 * 1024 * 1024
+
+    /// Writes `imageSize` bytes of `image` to `deviceFD` from offset 0. The last
+    /// block is zero-padded to a whole sector. Returns the image's SHA-256,
+    /// computed on the fly. `progress` gets cumulative image bytes written.
+    static func write(
+        image: URL,
+        imageSize: Int64,
+        deviceFD: Int32,
+        cancel: CancelToken,
+        progress: (Int64) -> Void
+    ) throws -> String {
+        let imageFD = open(image.path, O_RDONLY)
+        guard imageFD >= 0 else {
+            throw OperationError.imageRead("\(image.lastPathComponent): \(String(cString: strerror(errno)))")
+        }
+        defer { close(imageFD) }
+        _ = fcntl(imageFD, F_NOCACHE, 1)
+
+        let buffer = try AlignedBuffer(size: blockSize)
+        var hash = SHA256Stream()
+        var written: Int64 = 0
+
+        for block in BlockPlan(totalBytes: imageSize, blockSize: blockSize) {
+            if cancel.isCancelled { throw OperationError.cancelled }
+            let length = Int(block.count)
+            try readImage(fd: imageFD, into: buffer.pointer, length: length, offset: block.lowerBound, name: image.lastPathComponent)
+            hash.update(UnsafeRawBufferPointer(start: buffer.pointer, count: length))
+
+            let padded = Sector.paddedLength(length)
+            if padded > length {
+                memset(buffer.pointer + length, 0, padded - length)
+            }
+            try DiskWiper.writeFully(fd: deviceFD, buffer: buffer.pointer, length: padded, offset: block.lowerBound)
+            written += Int64(length)
+            progress(written)
+        }
+        if fsync(deviceFD) != 0 {
+            throw OperationError.io(.write, offset: written, errno: errno)
+        }
+        return hash.finalizeHex()
+    }
+
+    /// Reads exactly `length` bytes of the image; a short file is an error (it changed on disk).
+    static func readImage(fd: Int32, into buffer: UnsafeMutableRawPointer, length: Int, offset: Int64, name: String) throws {
+        var done = 0
+        while done < length {
+            let n = pread(fd, buffer + done, length - done, off_t(offset) + off_t(done))
+            if n < 0 {
+                if errno == EINTR { continue }
+                throw OperationError.imageRead("\(name): \(String(cString: strerror(errno)))")
+            }
+            if n == 0 {
+                throw OperationError.imageRead("\(name): файл коротший, ніж очікувалось (змінився під час запису?)")
+            }
+            done += n
+        }
+    }
+}
+
+/// Page-aligned scratch buffer (`posix_memalign`), as raw devices with F_NOCACHE prefer.
+final class AlignedBuffer {
+    let pointer: UnsafeMutableRawPointer
+    let size: Int
+
+    init(size: Int) throws {
+        var raw: UnsafeMutableRawPointer?
+        guard posix_memalign(&raw, Int(getpagesize()), size) == 0, let raw else {
+            throw OperationError.commandFailed("Не вдалося виділити буфер пам'яті")
+        }
+        self.pointer = raw
+        self.size = size
+    }
+
+    deinit { free(pointer) }
+}

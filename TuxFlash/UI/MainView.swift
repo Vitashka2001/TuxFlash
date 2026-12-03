@@ -64,6 +64,7 @@ struct MainView: View {
         }
         .padding(16)
         .frame(width: 460, height: 620, alignment: .top)
+        .background(WindowCloseGuard { state.confirmQuit() })
     }
 }
 

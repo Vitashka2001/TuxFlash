@@ -1,0 +1,83 @@
+import Foundation
+
+/// Raw read/write access to a whole disk for the duration of an operation:
+/// unmounted, protected from re-mounting, opened through authopen (п.5.3, кроки 3–5).
+@MainActor
+final class ExclusiveDiskAccess {
+    let device: RawDevice
+    private let blocker: MountBlocker?
+
+    private init(device: RawDevice, blocker: MountBlocker?) {
+        self.device = device
+        self.blocker = blocker
+    }
+
+    static func acquire(
+        _ disk: DiskInfo,
+        log: LogStore,
+        diskUtil: DiskUtilClient,
+        onProgress: @MainActor (OperationProgress) -> Void
+    ) async throws -> ExclusiveDiskAccess {
+        // Block first, so nothing re-mounts between unmount and open.
+        let blocker = MountBlocker(bsdName: disk.bsdName)
+        if blocker == nil { log.warning("Не вдалося заблокувати автомонтування") }
+
+        do {
+            onProgress(OperationProgress(phase: "Відмонтування…", fraction: nil))
+            try await diskUtil.unmountDisk(disk)
+
+            onProgress(OperationProgress(phase: "Очікування авторизації…", fraction: nil))
+            log.info("authopen: відкриття \(disk.rawDevicePath)")
+            let device = try await AuthorizedDeviceOpener().open(bsdName: disk.bsdName)
+            device.disableCache()
+            log.info("Доступ до \(disk.rawDevicePath) отримано")
+            return ExclusiveDiskAccess(device: device, blocker: blocker)
+        } catch {
+            blocker?.release()
+            throw error
+        }
+    }
+
+    /// Closes the descriptor; mounts stay blocked until `releaseMounts()`.
+    func closeDevice() { device.close() }
+
+    func releaseMounts() { blocker?.release() }
+
+    /// Closes everything; safe to call more than once.
+    func finish() {
+        closeDevice()
+        releaseMounts()
+    }
+}
+
+/// Turns raw byte counters from a background I/O loop into throttled
+/// `OperationProgress` updates on the main actor. Use from one thread only.
+final class ProgressThrottle {
+    private let phase: String
+    private let total: Int64
+    private let report: @MainActor (OperationProgress) -> Void
+    private let start = ProcessInfo.processInfo.systemUptime
+    private var meter = ThroughputMeter()
+    private var lastReport = -Double.infinity
+
+    init(phase: String, total: Int64, report: @escaping @MainActor (OperationProgress) -> Void) {
+        self.phase = phase
+        self.total = total
+        self.report = report
+    }
+
+    func update(_ done: Int64) {
+        let now = ProcessInfo.processInfo.systemUptime
+        meter.add(bytes: done, at: now - start)
+        guard now - lastReport >= 0.2 || done >= total else { return }
+        lastReport = now
+        let snapshot = OperationProgress(
+            phase: phase,
+            fraction: Double(done) / Double(max(total, 1)),
+            detail: meter.detail(done: done, total: total),
+            isCancellable: true
+        )
+        let report = self.report
+        Task { @MainActor in report(snapshot) }
+    }
+}

@@ -21,11 +21,9 @@ enum DiskWiper {
         cancel: CancelToken,
         progress: (Int64) -> Void
     ) throws {
-        var raw: UnsafeMutableRawPointer?
-        guard posix_memalign(&raw, Int(getpagesize()), blockSize) == 0, let buffer = raw else {
-            throw OperationError.commandFailed("Не вдалося виділити буфер пам'яті")
-        }
-        defer { free(buffer) }
+        let aligned = try AlignedBuffer(size: blockSize)
+        let buffer = aligned.pointer
+        defer { withExtendedLifetime(aligned) {} } // keep the memory alive for the whole loop
         memset(buffer, 0, blockSize)
 
         var written: Int64 = 0
