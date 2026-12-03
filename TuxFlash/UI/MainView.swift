@@ -2,14 +2,13 @@ import SwiftUI
 
 struct MainView: View {
     @EnvironmentObject private var state: AppState
-    @EnvironmentObject private var log: LogStore
     @Environment(\.openWindow) private var openWindow
     private let dropTargeted = State(initialValue: false)
     private let contentSize = State(initialValue: CGSize.zero)
 
     /// Gap between rows. Rows carry it as bottom padding (not VStack spacing), so a
     /// collapsed drawer leaves no empty gap behind.
-    private let rowGap: CGFloat = 10
+    private let rowGap: CGFloat = 8
 
     var body: some View {
         // The window, not SwiftUI, owns its size: WindowSizeFitter animates it to the
@@ -68,22 +67,21 @@ struct MainView: View {
             FormRow("Пристрій") { DevicePicker() }
                 .padding(.bottom, rowGap)
 
-            FormRow("Дія", alignment: .top) {
+            FormRow("Дія") {
                 Picker("Дія", selection: $state.mode.animation(LayoutAnimation.swiftUI)) {
                     Text("Записати образ").tag(AppState.Mode.writeImage)
                     Text("Форматувати").tag(AppState.Mode.format)
                 }
                 .pickerStyle(.radioGroup)
+                .horizontalRadioGroupLayout()
                 .labelsHidden()
                 .disabled(state.isRunning)
             }
             .padding(.bottom, rowGap)
 
-            Reveal(state.mode == .writeImage) {
+            SwitchReveal(showsFirst: state.mode == .writeImage) {
                 ImagePicker().padding(.bottom, rowGap)
-            }
-
-            Reveal(state.mode == .format) {
+            } second: {
                 VStack(alignment: .leading, spacing: rowGap) {
                     SectionHeader("Параметри форматування")
                     FormatOptionsView()
@@ -91,12 +89,12 @@ struct MainView: View {
                 .padding(.bottom, rowGap)
             }
 
-            CollapsibleSection("Додаткові опції", isExpanded: $state.advancedExpanded, summary: advancedSummary) {
+            CollapsibleSection("Додаткові опції", isExpanded: $state.advancedExpanded) {
                 AdvancedOptions()
             }
             .padding(.bottom, rowGap)
 
-            CollapsibleSection("Журнал", isExpanded: $state.logExpanded, summary: logSummary) {
+            CollapsibleSection("Журнал", isExpanded: $state.logExpanded) {
                 LogPanel()
             }
             .padding(.bottom, rowGap)
@@ -157,20 +155,6 @@ struct MainView: View {
                 .padding(4)
                 .allowsHitTesting(false)
         }
-    }
-
-    private var advancedSummary: String {
-        [
-            state.mode == .writeImage ? (state.verifyAfterWrite ? L("перевірка після запису") : L("без перевірки")) : nil,
-            state.showLargeDisks ? L("великі диски показано") : (state.mode == .format ? L("великі диски приховано") : nil),
-        ].compactMap { $0 }.joined(separator: " · ")
-    }
-
-    private var logSummary: String {
-        let entries = log.entries
-        let errors = entries.lazy.filter { $0.level == .error }.count
-        if errors > 0 { return L("помилок: %@", errors) }
-        return entries.last(where: { $0.level != .command && $0.level != .output })?.message ?? ""
     }
 }
 

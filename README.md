@@ -40,7 +40,7 @@ xcodebuild -scheme TuxFlash test
 `TUXFLASH_DEBUG_FORCE_HOVER=1` (усі ефекти наведення одразу),
 `TUXFLASH_DEBUG_DRAWERS=log,advanced|none` (які шторки відкрито),
 `TUXFLASH_DEBUG_OPEN_GUIDE=1` (відкрити «Інструкцію»),
-`TUXFLASH_DEBUG_DEMO=1` (шторки й режим перемикаються кожні 2 с — для знімків анімації).
+`TUXFLASH_DEBUG_DEMO=1` (шторки, режим і бічна панель «Інструкції» перемикаються кожні 2 с — для знімків анімації).
 
 ### Локалізація
 

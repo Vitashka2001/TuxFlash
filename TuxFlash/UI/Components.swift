@@ -84,18 +84,57 @@ struct Reveal<Content: View>: View {
     }
 }
 
+/// Two panes in one place (e.g. «Записати образ» ↔ «Форматувати»), switched like
+/// a drawer: the height glides from one pane to the other with the content pinned
+/// to the top and clipped; the old pane fades out first, then the new one fades in,
+/// so the two never show through each other.
+struct SwitchReveal<First: View, Second: View>: View {
+    let showsFirst: Bool
+    let first: First
+    let second: Second
+    private let firstHeight = State(initialValue: CGFloat(0))
+    private let secondHeight = State(initialValue: CGFloat(0))
+
+    init(showsFirst: Bool, @ViewBuilder first: () -> First, @ViewBuilder second: () -> Second) {
+        self.showsFirst = showsFirst
+        self.first = first()
+        self.second = second()
+    }
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            pane(first, visible: showsFirst, height: firstHeight)
+            pane(second, visible: !showsFirst, height: secondHeight)
+        }
+        .frame(height: showsFirst ? firstHeight.wrappedValue : secondHeight.wrappedValue, alignment: .top)
+        .clipped()
+        .animation(LayoutAnimation.swiftUI, value: showsFirst)
+    }
+
+    private func pane<V: View>(_ view: V, visible: Bool, height: State<CGFloat>) -> some View {
+        view
+            .fixedSize(horizontal: false, vertical: true)
+            .background(GeometryReader { proxy in
+                Color.clear.preference(key: RevealHeightKey.self, value: proxy.size.height)
+            })
+            .onPreferenceChange(RevealHeightKey.self) { height.wrappedValue = $0 }
+            .transformPreference(RevealHeightKey.self) { $0 = 0 }
+            .opacity(visible ? 1 : 0)
+            .animation(visible ? .easeOut(duration: 0.16).delay(0.09) : .easeOut(duration: 0.1), value: visible)
+            .allowsHitTesting(visible)
+            .accessibilityHidden(!visible)
+    }
+}
+
 /// A section whose whole header row (not just the chevron) toggles it, opening
-/// like a drawer. When collapsed, `summary` tells what is inside.
+/// like a drawer.
 struct CollapsibleSection<Content: View>: View {
     let title: LocalizedStringKey
-    let summary: String?
     @Binding var isExpanded: Bool
     @ViewBuilder let content: Content
 
-    init(_ title: LocalizedStringKey, isExpanded: Binding<Bool>, summary: String? = nil,
-         @ViewBuilder content: () -> Content) {
+    init(_ title: LocalizedStringKey, isExpanded: Binding<Bool>, @ViewBuilder content: () -> Content) {
         self.title = title
-        self.summary = summary
         self._isExpanded = isExpanded
         self.content = content()
     }
@@ -112,11 +151,6 @@ struct CollapsibleSection<Content: View>: View {
                         .rotationEffect(.degrees(isExpanded ? 90 : 0))
                         .frame(width: 12)
                     Text(title).font(.headline)
-                    Text(summary ?? "")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .opacity(isExpanded ? 0 : 1)
                     VStack { Divider() }
                 }
                 .frame(maxWidth: .infinity, minHeight: 22, alignment: .leading)
@@ -130,6 +164,69 @@ struct CollapsibleSection<Content: View>: View {
                 content.padding(.top, 8)
             }
         }
+    }
+}
+
+/// Segmented control with a selection "thumb" that slides between the segments
+/// (the system one just swaps the highlight). Whole segments are click targets;
+/// unselected ones get a faint backdrop on hover.
+struct SlidingSegmentedPicker<Value: Hashable>: View {
+    @Binding var selection: Value
+    let options: [(value: Value, title: String)]
+    var width: CGFloat = 150
+
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.colorScheme) private var colorScheme
+    private let hovered = State<Int?>(initialValue: nil)
+
+    private let height: CGFloat = 24
+    private let inset: CGFloat = 2
+
+    var body: some View {
+        let segment = (width - inset * 2) / CGFloat(max(options.count, 1))
+        let selectedIndex = options.firstIndex { $0.value == selection } ?? 0
+
+        ZStack(alignment: .leading) {
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .fill(Color.primary.opacity(colorScheme == .dark ? 0.1 : 0.07))
+
+            if let hover = hovered.wrappedValue, hover != selectedIndex, isEnabled {
+                RoundedRectangle(cornerRadius: 5.5, style: .continuous)
+                    .fill(Color.primary.opacity(0.06))
+                    .frame(width: segment, height: height - inset * 2)
+                    .offset(x: inset + CGFloat(hover) * segment)
+            }
+
+            RoundedRectangle(cornerRadius: 5.5, style: .continuous)
+                .fill(colorScheme == .dark ? Color.white.opacity(0.2) : Color.white)
+                .shadow(color: .black.opacity(colorScheme == .dark ? 0.35 : 0.15), radius: 1.5, y: 0.5)
+                .frame(width: segment, height: height - inset * 2)
+                .offset(x: inset + CGFloat(selectedIndex) * segment)
+
+            HStack(spacing: 0) {
+                ForEach(Array(options.enumerated()), id: \.offset) { index, option in
+                    Button {
+                        selection = option.value
+                    } label: {
+                        Text(verbatim: option.title)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(index == selectedIndex ? Color.primary : Color.secondary)
+                            .frame(width: segment, height: height)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .onHover { inside in
+                        if inside { hovered.wrappedValue = index } else if hovered.wrappedValue == index { hovered.wrappedValue = nil }
+                    }
+                    .accessibilityAddTraits(index == selectedIndex ? .isSelected : [])
+                }
+            }
+            .padding(.horizontal, inset)
+        }
+        .frame(width: width, height: height)
+        .opacity(isEnabled ? 1 : 0.5)
+        .animation(.spring(response: 0.3, dampingFraction: 0.82), value: selectedIndex)
+        .animation(.easeOut(duration: 0.12), value: hovered.wrappedValue)
     }
 }
 

@@ -15,15 +15,14 @@ struct StatusBar: View {
                     .monospacedDigit()
                     .frame(width: 40, alignment: .trailing)
             }
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                if let symbol {
-                    Image(systemName: symbol).foregroundStyle(statusColor)
-                }
-                Text(statusLine)
-                    .foregroundStyle(statusColor)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .textSelection(.enabled)
-            }
+            // Icon and text are one Text with `.identity`: the line swaps instantly but
+            // still glides with the block. Separate views would cross-fade during a
+            // layout animation (switching the mode) and leave a ghost behind.
+            statusText
+                .foregroundStyle(statusColor)
+                .fixedSize(horizontal: false, vertical: true)
+                .textSelection(.enabled)
+                .contentTransition(.identity)
             Text(state.isRunning ? state.progress.detail : " ")
                 .font(.caption)
                 .monospacedDigit()
@@ -32,6 +31,11 @@ struct StatusBar: View {
                 .truncationMode(.middle)
         }
         .animation(.easeOut(duration: 0.2), value: state.result)
+    }
+
+    private var statusText: Text {
+        guard let symbol else { return Text(statusLine) }
+        return Text(Image(systemName: symbol)) + Text(verbatim: "  ") + Text(statusLine)
     }
 
     private var statusLine: String {

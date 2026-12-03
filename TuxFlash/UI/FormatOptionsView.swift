@@ -4,24 +4,20 @@ struct FormatOptionsView: View {
     @EnvironmentObject private var state: AppState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            FormRow("Схема розділів") {
-                Picker("Схема розділів", selection: $state.partitionScheme) {
-                    ForEach(PartitionScheme.allCases) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(width: 150)
-                .help("MBR — найсумісніший; GPT — для сучасних UEFI-систем")
+        VStack(alignment: .leading, spacing: 8) {
+            FormRow("Схема розділів", alignment: .center) {
+                SlidingSegmentedPicker(
+                    selection: $state.partitionScheme,
+                    options: PartitionScheme.allCases.map { ($0, $0.title) }
+                )
+                .help(L("MBR — найсумісніший; GPT — для сучасних UEFI-систем"))
             }
-            FormRow("Файлова система") {
-                Picker("Файлова система", selection: $state.fileSystem) {
-                    ForEach(FileSystem.allCases) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(width: 150)
-                .help("FAT32 читає все, але файли до 4 ГБ; exFAT — без цього обмеження")
+            FormRow("Файлова система", alignment: .center) {
+                SlidingSegmentedPicker(
+                    selection: $state.fileSystem,
+                    options: FileSystem.allCases.map { ($0, $0.title) }
+                )
+                .help(L("FAT32 читає все, але файли до 4 ГБ; exFAT — без цього обмеження"))
             }
             FormRow("Мітка тому") {
                 HStack(spacing: 8) {

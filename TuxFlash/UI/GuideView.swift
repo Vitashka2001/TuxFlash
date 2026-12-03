@@ -1,32 +1,109 @@
+import AppKit
 import SwiftUI
 
 /// «Інструкція»: what every control does and how to make a bootable stick.
-/// Topics on the left, the selected topic on the right.
+///
+/// Own sidebar instead of NavigationSplitView: the system split view only slides
+/// the detail column and then redraws it at the new width in one jump. Here the
+/// sidebar is a fixed-width column that moves in from the leading edge while
+/// SwiftUI animates the detail's width frame by frame.
 struct GuideView: View {
     private let topics = GuideContent.topics(english: AppLanguage.isEnglishActive)
     private let selection = State(initialValue: GuideContent.TopicID?.some(.quickStart))
+    private let sidebarVisible = State(initialValue: UserDefaults.standard.object(forKey: "guideSidebarVisible") as? Bool ?? true)
+
+    static let sidebarWidth: CGFloat = 220
+    static let sidebarAnimation = Animation.spring(response: 0.28, dampingFraction: 1)
+
+    private var topic: GuideContent.Topic? {
+        topics.first { $0.id == selection.wrappedValue } ?? topics.first
+    }
 
     var body: some View {
-        NavigationSplitView {
-            List(topics, selection: selection.projectedValue) { topic in
+        HStack(spacing: 0) {
+            if sidebarVisible.wrappedValue {
+                // The separator is an overlay on the sidebar's edge: it moves with it as one layer.
+                sidebar
+                    .frame(width: Self.sidebarWidth)
+                    .background(SidebarMaterial())
+                    .overlay(alignment: .trailing) {
+                        Rectangle()
+                            .fill(Color(nsColor: .separatorColor))
+                            .frame(width: 1)
+                    }
+                    .zIndex(1)
+                    .transition(.move(edge: .leading))
+            }
+            detail
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .clipped()
+        .frame(minWidth: 560, minHeight: 440)
+        .toolbar {
+            ToolbarItem(placement: .navigation) {
+                Button(action: toggleSidebar) {
+                    Label("Бічна панель", systemImage: "sidebar.left")
+                }
+                .help(sidebarVisible.wrappedValue ? L("Сховати бічну панель (⌃⌘S)") : L("Показати бічну панель (⌃⌘S)"))
+                .keyboardShortcut("s", modifiers: [.control, .command])
+            }
+        }
+        #if DEBUG
+        .task {
+            // TUXFLASH_DEBUG_DEMO=1: the sidebar toggles every 2 s, for frame captures.
+            guard ProcessInfo.processInfo.environment["TUXFLASH_DEBUG_DEMO"] == "1" else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                toggleSidebar()
+            }
+        }
+        #endif
+    }
+
+    private var sidebar: some View {
+        List(selection: selection.projectedValue) {
+            ForEach(topics) { topic in
                 Label(topic.title, systemImage: topic.symbol)
+                    .lineLimit(1)
                     .padding(.vertical, 2)
                     .tag(topic.id)
             }
-            .navigationSplitViewColumnWidth(min: 190, ideal: 210, max: 260)
-        } detail: {
-            if let topic = topics.first(where: { $0.id == selection.wrappedValue }) ?? topics.first {
-                ScrollView {
-                    TopicView(topic: topic)
-                        .padding(24)
-                        .frame(maxWidth: 620, alignment: .leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .id(topic.id) // start each topic at the top
-            }
         }
-        .frame(minWidth: 620, minHeight: 440)
+        .listStyle(.sidebar)
+        .scrollContentBackground(.hidden)
     }
+
+    @ViewBuilder
+    private var detail: some View {
+        if let topic {
+            ScrollView {
+                TopicView(topic: topic)
+                    .padding(.horizontal, 28)
+                    .padding(.vertical, 24)
+                    .frame(maxWidth: 680, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .id(topic.id) // every topic starts at the top
+        }
+    }
+
+    private func toggleSidebar() {
+        withAnimation(Self.sidebarAnimation) { sidebarVisible.wrappedValue.toggle() }
+        UserDefaults.standard.set(sidebarVisible.wrappedValue, forKey: "guideSidebarVisible")
+    }
+}
+
+/// Translucent sidebar background, as in system apps.
+private struct SidebarMaterial: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let view = NSVisualEffectView()
+        view.material = .sidebar
+        view.blendingMode = .behindWindow
+        view.state = .followsWindowActiveState
+        return view
+    }
+
+    func updateNSView(_ nsView: NSVisualEffectView, context: Context) {}
 }
 
 private struct TopicView: View {
@@ -34,9 +111,14 @@ private struct TopicView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Label(topic.title, systemImage: topic.symbol)
-                .font(.title2.weight(.semibold))
-                .padding(.bottom, 2)
+            HStack(spacing: 10) {
+                Image(systemName: topic.symbol)
+                    .foregroundStyle(Color.accentColor)
+                    .frame(width: 26, alignment: .leading)
+                Text(topic.title)
+            }
+            .font(.title2.weight(.semibold))
+            .padding(.bottom, 2)
             ForEach(Array(topic.blocks.enumerated()), id: \.offset) { _, block in
                 BlockView(block: block)
             }

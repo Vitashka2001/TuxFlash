@@ -4,7 +4,7 @@ struct DevicePicker: View {
     @EnvironmentObject private var state: AppState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
                 Picker("Пристрій", selection: $state.selectedDiskID) {
                     Text(state.visibleDisks.isEmpty ? L("Флешок не знайдено — вставте флешку") : L("Оберіть пристрій…"))
