@@ -40,9 +40,19 @@ struct ImagePicker: View {
                     TextField("необов'язково", text: $state.expectedSHA256)
                         .textFieldStyle(.roundedBorder)
                         .font(.system(.body, design: .monospaced))
-                    Button("Порахувати") {}
-                        .disabled(true)
-                        .help("З'явиться на етапі 4")
+                        .disabled(state.isRunning)
+                    Button("Порахувати") { state.computeChecksum() }
+                        .disabled(!state.canComputeChecksum)
+                }
+            }
+            if let line = checksumLine {
+                FormRow("") {
+                    Text(line.text)
+                        .font(.caption)
+                        .foregroundStyle(line.color)
+                        .textSelection(.enabled)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
                 }
             }
         }
@@ -57,5 +67,17 @@ struct ImagePicker: View {
         var parts = [ByteFormat.size(image.sizeBytes), image.report.typeDescription]
         if let label = image.report.volumeLabel { parts.append("мітка «\(label)»") }
         return parts.joined(separator: " · ")
+    }
+
+    private var checksumLine: (text: String, color: Color)? {
+        switch state.checksumStatus {
+        case .match: return ("✓ SHA-256 збігається", .green)
+        case .mismatch: return ("✗ SHA-256 не збігається: \(state.computedSHA256 ?? "")", .red)
+        case .invalid: return ("Потрібно 64 шістнадцяткові символи", .red)
+        case .notComputed: return ("Буде перевірено під час запису або натисніть «Порахувати»", .secondary)
+        case .empty:
+            guard let hash = state.computedSHA256 else { return nil }
+            return ("SHA-256: \(hash)", .secondary)
+        }
     }
 }

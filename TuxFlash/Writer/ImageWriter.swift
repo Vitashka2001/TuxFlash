@@ -46,6 +46,48 @@ enum ImageWriter {
         return hash.finalizeHex()
     }
 
+    /// Reads `length` bytes back from the device (п.5.3, крок 9) and compares their
+    /// SHA-256 with `expectedSHA256`. Reads are sector-padded; only the image bytes are hashed.
+    static func verify(
+        deviceFD: Int32,
+        length: Int64,
+        expectedSHA256: String,
+        cancel: CancelToken,
+        progress: (Int64) -> Void
+    ) throws {
+        let buffer = try AlignedBuffer(size: blockSize)
+        var hash = SHA256Stream()
+        var verified: Int64 = 0
+
+        for block in BlockPlan(totalBytes: length, blockSize: blockSize) {
+            if cancel.isCancelled { throw OperationError.cancelled }
+            let count = Int(block.count)
+            try readDevice(fd: deviceFD, into: buffer.pointer, length: Sector.paddedLength(count), offset: block.lowerBound)
+            hash.update(UnsafeRawBufferPointer(start: buffer.pointer, count: count))
+            verified += Int64(count)
+            progress(verified)
+        }
+        guard hash.finalizeHex() == expectedSHA256.lowercased() else {
+            throw OperationError.verificationFailed
+        }
+    }
+
+    static func readDevice(fd: Int32, into buffer: UnsafeMutableRawPointer, length: Int, offset: Int64) throws {
+        var done = 0
+        while done < length {
+            let n = pread(fd, buffer + done, length - done, off_t(offset) + off_t(done))
+            if n < 0 {
+                if errno == EINTR { continue }
+                throw OperationError.io(.read, offset: offset + Int64(done), errno: errno)
+            }
+            if n == 0 {
+                // The device ended early: it is smaller than it claims.
+                throw OperationError.verificationFailed
+            }
+            done += n
+        }
+    }
+
     /// Reads exactly `length` bytes of the image; a short file is an error (it changed on disk).
     static func readImage(fd: Int32, into buffer: UnsafeMutableRawPointer, length: Int, offset: Int64, name: String) throws {
         var done = 0

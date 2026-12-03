@@ -6,6 +6,7 @@ final class WriteJob {
     private let disk: DiskInfo
     private let image: URL
     private let imageSize: Int64
+    private let verify: Bool
     private let log: LogStore
     private let cancel: CancelToken
     private let onProgress: @MainActor (OperationProgress) -> Void
@@ -13,11 +14,12 @@ final class WriteJob {
     /// SHA-256 of the image, computed while writing.
     private(set) var imageSHA256: String?
 
-    init(disk: DiskInfo, image: URL, imageSize: Int64, log: LogStore, cancel: CancelToken,
+    init(disk: DiskInfo, image: URL, imageSize: Int64, verify: Bool, log: LogStore, cancel: CancelToken,
          onProgress: @escaping @MainActor (OperationProgress) -> Void) {
         self.disk = disk
         self.image = image
         self.imageSize = imageSize
+        self.verify = verify
         self.log = log
         self.cancel = cancel
         self.onProgress = onProgress
@@ -50,6 +52,18 @@ final class WriteJob {
         let seconds = Date().timeIntervalSince(started)
         log.info("Записано за \(ByteFormat.duration(seconds: seconds)) (\(ByteFormat.speed(bytesPerSecond: Double(imageSize) / max(seconds, 0.001))))")
         log.info("SHA-256 образу: \(hash)")
+
+        if verify {
+            log.info("Перевірка: читання \(ByteFormat.size(imageSize)) з \(disk.rawDevicePath)")
+            let verifyStarted = Date()
+            try await Task.detached(priority: .userInitiated) {
+                let checking = ProgressThrottle(phase: "Перевірка…", total: imageSize, report: report)
+                try ImageWriter.verify(deviceFD: fd, length: imageSize, expectedSHA256: hash, cancel: cancel, progress: checking.update)
+            }.value
+            log.info("Перевірка пройдена за \(ByteFormat.duration(seconds: Date().timeIntervalSince(verifyStarted))): SHA-256 збігається")
+        } else {
+            log.info("Перевірку після запису вимкнено")
+        }
 
         // Eject while mounts are still blocked, so Finder does not grab the fresh partitions.
         access.closeDevice()

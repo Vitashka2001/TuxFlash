@@ -15,6 +15,17 @@ enum Dialogs {
         return alert.runModal() == .alertSecondButtonReturn
     }
 
+    /// The pasted SHA-256 differs from the image's: writing is allowed, but only on purpose (п.5.2).
+    static func confirmChecksumMismatch() -> Bool {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = "SHA-256 образу не збігається з указаним"
+        alert.informativeText = "Образ може бути пошкодженим або підробленим. Все одно записати його?"
+        alert.addButton(withTitle: "Скасувати")
+        alert.addButton(withTitle: "Записати")
+        return alert.runModal() == .alertSecondButtonReturn
+    }
+
     /// Asked when the user closes the app while an operation runs.
     static func confirmQuitDuringOperation() -> Bool {
         let alert = NSAlert()

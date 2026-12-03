@@ -31,6 +31,8 @@ final class AppState: ObservableObject {
     }
     @Published private(set) var image: SelectedImage?
     @Published var expectedSHA256 = ""
+    /// SHA-256 of the selected image, once computed («Порахувати» or during writing).
+    @Published private(set) var computedSHA256: String?
     @Published var verifyAfterWrite = true
 
     // MARK: Format options
@@ -93,6 +95,7 @@ final class AppState: ObservableObject {
         case .writeImage:
             guard let image else { return "Оберіть образ" }
             if let reason = image.report.blockingReason { return reason }
+            if checksumStatus == .invalid { return "SHA-256 має містити 64 шістнадцяткові символи" }
             if image.sizeBytes == 0 { return "Файл образу порожній" }
             if image.sizeBytes > disk.sizeBytes {
                 return "Образ (\(ByteFormat.size(image.sizeBytes))) більший за флешку (\(ByteFormat.size(disk.sizeBytes)))"
@@ -104,6 +107,13 @@ final class AppState: ObservableObject {
     }
 
     var canStart: Bool { !isRunning && blockingIssue == nil }
+
+    /// Pasted checksum vs. the computed one (п.5.2).
+    var checksumStatus: ChecksumStatus {
+        ChecksumStatus(expected: expectedSHA256, computed: computedSHA256)
+    }
+
+    var canComputeChecksum: Bool { !isRunning && image != nil }
 
     /// Status line shown when nothing is running.
     var idleStatus: String { blockingIssue ?? "Готово до запуску" }
@@ -121,6 +131,7 @@ final class AppState: ObservableObject {
                     return (Int64(size), try ImageInspector.inspect(url: url))
                 }.value
                 image = SelectedImage(url: url, sizeBytes: size, report: report)
+                computedSHA256 = nil
                 result = nil
                 log.info("Обрано образ: \(url.lastPathComponent) (\(ByteFormat.size(size))), "
                          + "тип: \(report.typeDescription), мітка: \(report.volumeLabel ?? "—")")
@@ -153,10 +164,59 @@ final class AppState: ObservableObject {
             guard let image else { return }
             var details = "Образ \(image.fileName) (\(ByteFormat.size(image.sizeBytes))) буде записано побайтово."
             if let warning = image.report.warning { details += "\n\n⚠️ \(warning)." }
+            if checksumStatus == .mismatch {
+                guard Dialogs.confirmChecksumMismatch() else { return }
+                log.warning("Запис попри розбіжність SHA-256 (підтверджено користувачем)")
+            }
+            let expected = Hashing.normalizeSHA256(expectedSHA256)
+            let verify = verifyAfterWrite
             runOperation(title: "Запис образу", details: details) { disk, token, report in
-                let job = WriteJob(disk: disk, image: image.url, imageSize: image.sizeBytes,
+                let job = WriteJob(disk: disk, image: image.url, imageSize: image.sizeBytes, verify: verify,
                                    log: self.log, cancel: token, onProgress: report)
-                return { try await job.run() }
+                return { [weak self] in
+                    try await job.run()
+                    guard let hash = job.imageSHA256 else { return nil }
+                    if self?.image?.url == image.url { self?.computedSHA256 = hash }
+                    if let expected, expected != hash {
+                        return OperationResult(kind: .failure, message: "Записано, але SHA-256 образу не збігається з указаним — образ, ймовірно, пошкоджений")
+                    }
+                    let checked = verify ? ", перевірку пройдено" : ""
+                    return OperationResult(kind: .success, message: "ГОТОВО — образ записано\(checked). Флешку можна виймати")
+                }
+            }
+        }
+    }
+
+    /// «Порахувати»: SHA-256 of the selected image with progress (п.5.2).
+    func computeChecksum() {
+        guard canComputeChecksum, let image else { return }
+        let token = CancelToken()
+        let report: @MainActor (OperationProgress) -> Void = { [weak self] snapshot in
+            guard let self, self.isRunning, !token.isCancelled else { return }
+            self.progress = snapshot
+        }
+        begin(title: "Обчислення SHA-256", subject: image.fileName, token: token)
+        operation = Task { [weak self] in
+            do {
+                let hash = try await Task.detached(priority: .userInitiated) {
+                    let throttle = ProgressThrottle(phase: "Обчислення SHA-256…", total: image.sizeBytes, report: report)
+                    return try Hashing.sha256(of: image.url, cancel: token, progress: throttle.update)
+                }.value
+                guard let self else { return }
+                if self.image?.url == image.url { self.computedSHA256 = hash }
+                self.log.info("SHA-256 \(image.fileName): \(hash)")
+                switch self.checksumStatus {
+                case .match:
+                    self.finish(.success, "SHA-256 збігається ✓")
+                case .mismatch:
+                    self.finish(.failure, "SHA-256 не збігається — образ пошкоджений або це інший файл")
+                default:
+                    self.finish(.success, "SHA-256 обчислено")
+                }
+            } catch OperationError.cancelled {
+                self?.finish(.cancelled, "Обчислення SHA-256 скасовано")
+            } catch {
+                self?.fail(error, disk: nil)
             }
         }
     }
@@ -197,7 +257,7 @@ final class AppState: ObservableObject {
     private func runFormat(_ kind: FormatJob.Kind, title: String, details: String) {
         runOperation(title: title, details: details) { disk, token, report in
             let job = FormatJob(disk: disk, kind: kind, log: self.log, cancel: token, onProgress: report)
-            return { try await job.run() }
+            return { try await job.run(); return nil }
         }
     }
 
@@ -205,7 +265,7 @@ final class AppState: ObservableObject {
     private func runOperation(
         title: String,
         details: String,
-        makeJob: (DiskInfo, CancelToken, @escaping @MainActor (OperationProgress) -> Void) -> () async throws -> Void
+        makeJob: (DiskInfo, CancelToken, @escaping @MainActor (OperationProgress) -> Void) -> () async throws -> OperationResult?
     ) {
         guard let disk = verifiedSelection() else { return }
         guard Dialogs.confirmErase(disk, details: details) else {
@@ -220,11 +280,14 @@ final class AppState: ObservableObject {
             guard let self, self.isRunning, !token.isCancelled else { return }
             self.progress = snapshot
         }
-        begin(title: title, disk: confirmed, token: token)
+        begin(title: title, subject: confirmed.displayName, token: token)
         operation = Task { [weak self] in
             do {
-                try await work()
-                self?.finish(.success, "ГОТОВО — \(title.lowercased()) завершено", disk: confirmed)
+                if let outcome = try await work() {
+                    self?.finish(outcome.kind, outcome.message)
+                } else {
+                    self?.finish(.success, "ГОТОВО — \(title.lowercased()) завершено")
+                }
             } catch {
                 self?.fail(error, disk: confirmed)
             }
@@ -249,8 +312,8 @@ final class AppState: ObservableObject {
 
     private var sleepAssertion: SleepAssertion?
 
-    private func begin(title: String, disk: DiskInfo, token: CancelToken) {
-        log.info("\(title): \(disk.displayName)")
+    private func begin(title: String, subject: String, token: CancelToken) {
+        log.info("\(title): \(subject)")
         cancelToken = token
         sleepAssertion = SleepAssertion(reason: "TuxFlash: \(title.lowercased())")
         result = nil
@@ -258,7 +321,7 @@ final class AppState: ObservableObject {
         isRunning = true
     }
 
-    private func finish(_ kind: OperationResult.Kind, _ message: String, disk: DiskInfo) {
+    private func finish(_ kind: OperationResult.Kind, _ message: String) {
         isRunning = false
         operation = nil
         cancelToken = nil
@@ -274,20 +337,20 @@ final class AppState: ObservableObject {
         }
     }
 
-    private func fail(_ error: Error, disk: DiskInfo) {
+    private func fail(_ error: Error, disk: DiskInfo?) {
         var opError = (error as? OperationError) ?? .commandFailed(error.localizedDescription)
-        if case .io = opError, monitor.currentInfo(bsdName: disk.bsdName) == nil {
+        if case .io = opError, let disk, monitor.currentInfo(bsdName: disk.bsdName) == nil {
             log.error(opError.userMessage)
             opError = .diskRemoved
         }
         switch opError {
         case .authorizationCancelled:
             log.info("Авторизацію скасовано користувачем")
-            finish(.cancelled, "", disk: disk) // back to the initial state, quietly
+            finish(.cancelled, "") // back to the initial state, quietly
         case .cancelled:
-            finish(.cancelled, opError.userMessage, disk: disk)
+            finish(.cancelled, opError.userMessage)
         default:
-            finish(.failure, opError.userMessage, disk: disk)
+            finish(.failure, opError.userMessage)
         }
     }
 
