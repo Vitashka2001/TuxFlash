@@ -1,0 +1,60 @@
+name: TuxFlash
+options:
+  bundleIdPrefix: app.tuxflash
+  deploymentTarget:
+    macOS: "13.0"
+  createIntermediateGroups: true
+  developmentLanguage: uk
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MACOSX_DEPLOYMENT_TARGET: "13.0"
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGN_STYLE: Manual
+    DEVELOPMENT_TEAM: ""
+targets:
+  TuxFlash:
+    type: application
+    platform: macOS
+    sources:
+      - path: TuxFlash
+    info:
+      path: TuxFlash/Info.plist
+      properties:
+        CFBundleDisplayName: TuxFlash
+        CFBundleDevelopmentRegion: uk
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.utilities
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        NSPrincipalClass: NSApplication
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.tuxflash.TuxFlash
+        PRODUCT_NAME: TuxFlash
+        MARKETING_VERSION: 0.1.0
+        CURRENT_PROJECT_VERSION: 1
+        GENERATE_INFOPLIST_FILE: NO
+        # Raw disk access is impossible inside the sandbox.
+        ENABLE_APP_SANDBOX: NO
+        ENABLE_HARDENED_RUNTIME: YES
+  TuxFlashTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: TuxFlashTests
+    dependencies:
+      - target: TuxFlash
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.tuxflash.TuxFlashTests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  TuxFlash:
+    build:
+      targets:
+        TuxFlash: all
+        TuxFlashTests: [test]
+    test:
+      targets:
+        - TuxFlashTests

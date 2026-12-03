@@ -1,0 +1,27 @@
+# macOS
+.DS_Store
+
+# Xcode
+DerivedData/
+build/
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+
+# SwiftPM
+.build/
+.swiftpm/
+
+# Local tooling / secrets — never commit
+.claude/
+.vscode/
+.idea/
+.env
+*.local
+*.p12
+*.mobileprovision
+
+# Distribution artifacts
+*.dmg
+*.zip

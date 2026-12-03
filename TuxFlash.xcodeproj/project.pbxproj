@@ -1,0 +1,503 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		09887A2D9286083DC3E39BE4 /* VolumeLabelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78E4C7CBA2B2721F767179ED /* VolumeLabelTests.swift */; };
+		2ACFEF4F248207B75DB63B09 /* DiskMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88DEC50BF974B2BC2B81224E /* DiskMonitor.swift */; };
+		2E60B827C9F7B67B47FA8A54 /* TuxFlashApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBA8EDF2AE059A6F4521213C /* TuxFlashApp.swift */; };
+		32C09ABFFB6DA461B1338A6D /* LogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3421B64077773599A4D3CE1E /* LogView.swift */; };
+		3AE35F4D970FE310B42DD650 /* StatusBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AE414AB8B5C445ACF1AC1CD /* StatusBar.swift */; };
+		3D224EB16E5F6F5552C9E851 /* SystemDisk.swift in Sources */ = {isa = PBXBuildFile; fileRef = C44189C25FE88EC61309A12A /* SystemDisk.swift */; };
+		4AF52EB8B7FBFCA5656FAAE7 /* ByteFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BF147D122DB7B3233C5DAAC /* ByteFormat.swift */; };
+		54BF6393B22FA41A0CE820F8 /* DiskFilterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFEE391C3532B3749C9B1790 /* DiskFilterTests.swift */; };
+		6EA49D4AC3A69EAF64738252 /* SleepAssertion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49F1FD1D7E1F79852FE3ADA5 /* SleepAssertion.swift */; };
+		819E0EFC56106251B80191DD /* Logger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D60E04D2DAA79A624E3ACE8 /* Logger.swift */; };
+		8252418E5E33102A0BCA1CD0 /* ImagePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8039FE0C996046F43E5B35A /* ImagePicker.swift */; };
+		8591A732CFEFFF54E43F3F4E /* DevicePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65C00A960ED54B0D16E660E8 /* DevicePicker.swift */; };
+		8C68CA12377D8BEA7A864756 /* DiskInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 354D28F1CC689B67ED321DD1 /* DiskInfo.swift */; };
+		9B11FF95382095B3DD476ECC /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADA38AB84BE68748FB644E3 /* MainView.swift */; };
+		A1DB19A1D50B3EB7FD481139 /* FormatOptionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EB54FF4D78E4FF8B379B4C0 /* FormatOptionsView.swift */; };
+		A44233A7BC0BA5A65B5B7573 /* ByteFormatTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F73368B46DDE3CD5A155F49 /* ByteFormatTests.swift */; };
+		E5ACEF2ECD291ED78435CBA7 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = D608D91C4EE5EB64A79DD5D9 /* AppState.swift */; };
+		F22467B08F60766F8A08E0CB /* FormatOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17899C89FA9C24475475724E /* FormatOptions.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		0D990BDE60855182B5EEA622 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E4E877641ED2F28C11AC911A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1F93FFC52F802A5786388D2F;
+			remoteInfo = TuxFlash;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		17899C89FA9C24475475724E /* FormatOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormatOptions.swift; sourceTree = "<group>"; };
+		1F73368B46DDE3CD5A155F49 /* ByteFormatTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ByteFormatTests.swift; sourceTree = "<group>"; };
+		3421B64077773599A4D3CE1E /* LogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogView.swift; sourceTree = "<group>"; };
+		354D28F1CC689B67ED321DD1 /* DiskInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiskInfo.swift; sourceTree = "<group>"; };
+		3D60E04D2DAA79A624E3ACE8 /* Logger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Logger.swift; sourceTree = "<group>"; };
+		3EB54FF4D78E4FF8B379B4C0 /* FormatOptionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormatOptionsView.swift; sourceTree = "<group>"; };
+		49F1FD1D7E1F79852FE3ADA5 /* SleepAssertion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepAssertion.swift; sourceTree = "<group>"; };
+		5AE414AB8B5C445ACF1AC1CD /* StatusBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBar.swift; sourceTree = "<group>"; };
+		65C00A960ED54B0D16E660E8 /* DevicePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevicePicker.swift; sourceTree = "<group>"; };
+		78E4C7CBA2B2721F767179ED /* VolumeLabelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolumeLabelTests.swift; sourceTree = "<group>"; };
+		88DEC50BF974B2BC2B81224E /* DiskMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiskMonitor.swift; sourceTree = "<group>"; };
+		8BF147D122DB7B3233C5DAAC /* ByteFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ByteFormat.swift; sourceTree = "<group>"; };
+		8C516E0B618041FD74EA7E2B /* TuxFlash.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TuxFlash.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A8039FE0C996046F43E5B35A /* ImagePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImagePicker.swift; sourceTree = "<group>"; };
+		BADA38AB84BE68748FB644E3 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
+		BBA8EDF2AE059A6F4521213C /* TuxFlashApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TuxFlashApp.swift; sourceTree = "<group>"; };
+		BF5716CC6A8A7E822107F7DD /* TuxFlashTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TuxFlashTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C44189C25FE88EC61309A12A /* SystemDisk.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemDisk.swift; sourceTree = "<group>"; };
+		CEC9DF13AC13C1BEC8ED1E3E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		D608D91C4EE5EB64A79DD5D9 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+		EFEE391C3532B3749C9B1790 /* DiskFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiskFilterTests.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		09701E90DD01D23296365B45 /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				65C00A960ED54B0D16E660E8 /* DevicePicker.swift */,
+				3EB54FF4D78E4FF8B379B4C0 /* FormatOptionsView.swift */,
+				A8039FE0C996046F43E5B35A /* ImagePicker.swift */,
+				3421B64077773599A4D3CE1E /* LogView.swift */,
+				BADA38AB84BE68748FB644E3 /* MainView.swift */,
+				5AE414AB8B5C445ACF1AC1CD /* StatusBar.swift */,
+			);
+			path = UI;
+			sourceTree = "<group>";
+		};
+		0D450B167E3FCEDA725FCAA7 /* TuxFlash */ = {
+			isa = PBXGroup;
+			children = (
+				CEC9DF13AC13C1BEC8ED1E3E /* Info.plist */,
+				F9A52987B814E3A4B2A48025 /* App */,
+				2BF075592CACA10F02148C77 /* Disks */,
+				F39EA7F9143B2915B746D7D7 /* Support */,
+				09701E90DD01D23296365B45 /* UI */,
+			);
+			path = TuxFlash;
+			sourceTree = "<group>";
+		};
+		2BF075592CACA10F02148C77 /* Disks */ = {
+			isa = PBXGroup;
+			children = (
+				354D28F1CC689B67ED321DD1 /* DiskInfo.swift */,
+				88DEC50BF974B2BC2B81224E /* DiskMonitor.swift */,
+				17899C89FA9C24475475724E /* FormatOptions.swift */,
+				C44189C25FE88EC61309A12A /* SystemDisk.swift */,
+			);
+			path = Disks;
+			sourceTree = "<group>";
+		};
+		6B9E085521B124AC638231C6 /* TuxFlashTests */ = {
+			isa = PBXGroup;
+			children = (
+				1F73368B46DDE3CD5A155F49 /* ByteFormatTests.swift */,
+				EFEE391C3532B3749C9B1790 /* DiskFilterTests.swift */,
+				78E4C7CBA2B2721F767179ED /* VolumeLabelTests.swift */,
+			);
+			path = TuxFlashTests;
+			sourceTree = "<group>";
+		};
+		BE3B37CF8564C621C7A8A7FC = {
+			isa = PBXGroup;
+			children = (
+				0D450B167E3FCEDA725FCAA7 /* TuxFlash */,
+				6B9E085521B124AC638231C6 /* TuxFlashTests */,
+				BEC17D5312F33C98901FFA95 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		BEC17D5312F33C98901FFA95 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				8C516E0B618041FD74EA7E2B /* TuxFlash.app */,
+				BF5716CC6A8A7E822107F7DD /* TuxFlashTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		F39EA7F9143B2915B746D7D7 /* Support */ = {
+			isa = PBXGroup;
+			children = (
+				8BF147D122DB7B3233C5DAAC /* ByteFormat.swift */,
+				3D60E04D2DAA79A624E3ACE8 /* Logger.swift */,
+				49F1FD1D7E1F79852FE3ADA5 /* SleepAssertion.swift */,
+			);
+			path = Support;
+			sourceTree = "<group>";
+		};
+		F9A52987B814E3A4B2A48025 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				D608D91C4EE5EB64A79DD5D9 /* AppState.swift */,
+				BBA8EDF2AE059A6F4521213C /* TuxFlashApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		194B77E947E8EFAF6F986265 /* TuxFlashTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B3C8FA32E0C691E1DC90DDD5 /* Build configuration list for PBXNativeTarget "TuxFlashTests" */;
+			buildPhases = (
+				09DDAD743FFBE0E2D67F5CA1 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				991437D917405BC2046203D4 /* PBXTargetDependency */,
+			);
+			name = TuxFlashTests;
+			packageProductDependencies = (
+			);
+			productName = TuxFlashTests;
+			productReference = BF5716CC6A8A7E822107F7DD /* TuxFlashTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		1F93FFC52F802A5786388D2F /* TuxFlash */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9FE405A9BA675F61EB47F63C /* Build configuration list for PBXNativeTarget "TuxFlash" */;
+			buildPhases = (
+				87E512883F50CC4B18B6649B /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TuxFlash;
+			packageProductDependencies = (
+			);
+			productName = TuxFlash;
+			productReference = 8C516E0B618041FD74EA7E2B /* TuxFlash.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		E4E877641ED2F28C11AC911A /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					194B77E947E8EFAF6F986265 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+					};
+					1F93FFC52F802A5786388D2F = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+					};
+				};
+			};
+			buildConfigurationList = 7FF66958046898054679F60C /* Build configuration list for PBXProject "TuxFlash" */;
+			developmentRegion = uk;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				uk,
+			);
+			mainGroup = BE3B37CF8564C621C7A8A7FC;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = BEC17D5312F33C98901FFA95 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				1F93FFC52F802A5786388D2F /* TuxFlash */,
+				194B77E947E8EFAF6F986265 /* TuxFlashTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		09DDAD743FFBE0E2D67F5CA1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A44233A7BC0BA5A65B5B7573 /* ByteFormatTests.swift in Sources */,
+				54BF6393B22FA41A0CE820F8 /* DiskFilterTests.swift in Sources */,
+				09887A2D9286083DC3E39BE4 /* VolumeLabelTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		87E512883F50CC4B18B6649B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E5ACEF2ECD291ED78435CBA7 /* AppState.swift in Sources */,
+				4AF52EB8B7FBFCA5656FAAE7 /* ByteFormat.swift in Sources */,
+				8591A732CFEFFF54E43F3F4E /* DevicePicker.swift in Sources */,
+				8C68CA12377D8BEA7A864756 /* DiskInfo.swift in Sources */,
+				2ACFEF4F248207B75DB63B09 /* DiskMonitor.swift in Sources */,
+				F22467B08F60766F8A08E0CB /* FormatOptions.swift in Sources */,
+				A1DB19A1D50B3EB7FD481139 /* FormatOptionsView.swift in Sources */,
+				8252418E5E33102A0BCA1CD0 /* ImagePicker.swift in Sources */,
+				32C09ABFFB6DA461B1338A6D /* LogView.swift in Sources */,
+				819E0EFC56106251B80191DD /* Logger.swift in Sources */,
+				9B11FF95382095B3DD476ECC /* MainView.swift in Sources */,
+				6EA49D4AC3A69EAF64738252 /* SleepAssertion.swift in Sources */,
+				3AE35F4D970FE310B42DD650 /* StatusBar.swift in Sources */,
+				3D224EB16E5F6F5552C9E851 /* SystemDisk.swift in Sources */,
+				2E60B827C9F7B67B47FA8A54 /* TuxFlashApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		991437D917405BC2046203D4 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 1F93FFC52F802A5786388D2F /* TuxFlash */;
+			targetProxy = 0D990BDE60855182B5EEA622 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		10C4CBDD6486A115C099EAD3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.tuxflash.TuxFlashTests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/TuxFlash.app/Contents/MacOS/TuxFlash";
+			};
+			name = Debug;
+		};
+		1E00B1E8BC044CF1B22687EF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = TuxFlash/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.tuxflash.TuxFlash;
+				PRODUCT_NAME = TuxFlash;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		1F56DE1E86A02FF2ED317F8F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.tuxflash.TuxFlashTests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/TuxFlash.app/Contents/MacOS/TuxFlash";
+			};
+			name = Release;
+		};
+		419CB0B1CD39FF6E0D707D26 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = TuxFlash/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.tuxflash.TuxFlash;
+				PRODUCT_NAME = TuxFlash;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		C8387EDA27614292D5C3BE9A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		CF178695AA03B00FAA5F6CFF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		7FF66958046898054679F60C /* Build configuration list for PBXProject "TuxFlash" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CF178695AA03B00FAA5F6CFF /* Debug */,
+				C8387EDA27614292D5C3BE9A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9FE405A9BA675F61EB47F63C /* Build configuration list for PBXNativeTarget "TuxFlash" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1E00B1E8BC044CF1B22687EF /* Debug */,
+				419CB0B1CD39FF6E0D707D26 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B3C8FA32E0C691E1DC90DDD5 /* Build configuration list for PBXNativeTarget "TuxFlashTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				10C4CBDD6486A115C099EAD3 /* Debug */,
+				1F56DE1E86A02FF2ED317F8F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = E4E877641ED2F28C11AC911A /* Project object */;
+}
