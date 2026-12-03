@@ -31,9 +31,13 @@ xcodebuild -scheme TuxFlash test
 Для швидкої перевірки коду: `swift build && .build/debug/TuxFlash` (без `.app` не працюють системні сповіщення).
 
 > Command Line Tools не мають XCTest і плагінів макросів, тому тести запускаються лише з Xcode,
-> а у SwiftUI-коді не використовується `@State`.
+> а у SwiftUI-коді замість макросу `@State` використовується `State(initialValue:)`.
 
 Іконка генерується скриптом `swift scripts/make-icon.swift`.
+
+Налагодження інтерфейсу (лише Debug-збірка, напр. `.build/debug/TuxFlash`):
+`TUXFLASH_DEBUG_APPEARANCE=light|dark`, `TUXFLASH_DEBUG_MODE=format`,
+`TUXFLASH_DEBUG_FORCE_HOVER=1` (усі ефекти наведення одразу), `TUXFLASH_DEBUG_OPEN_LOG=1`.
 
 Ручний тест-план із реальною флешкою — у [TESTING.md](TESTING.md).
 

@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 
 struct ImagePicker: View {
     @EnvironmentObject private var state: AppState
+    private let importing = State(initialValue: false)
 
     static let allowedTypes: [UTType] = [
         UTType(filenameExtension: "iso"),
@@ -10,25 +11,25 @@ struct ImagePicker: View {
     ].compactMap { $0 }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             FormRow("Образ") {
-                HStack {
-                    TextField("Файл .iso або .img", text: .constant(state.image?.fileName ?? ""))
-                        .textFieldStyle(.roundedBorder)
-                        .disabled(true)
-                    Button("ВИБРАТИ") { state.isImportingImage = true }
+                HStack(spacing: 8) {
+                    ImageField(image: state.image) { importing.wrappedValue = true }
                         .disabled(state.isRunning)
+                    Button("ВИБРАТИ") { importing.wrappedValue = true }
+                        .disabled(state.isRunning)
+                        .hoverLift()
                 }
             }
             if let image = state.image {
                 FormRow("") {
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: 3) {
                         Text(summary(image))
                             .foregroundStyle(.secondary)
                         if let reason = image.report.blockingReason {
-                            Text(reason).foregroundStyle(.red)
+                            Label(reason, systemImage: "xmark.octagon.fill").foregroundStyle(.red)
                         } else if let warning = image.report.warning {
-                            Text("⚠️ " + warning).foregroundStyle(.orange)
+                            Label(warning, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                         }
                     }
                     .font(.caption)
@@ -36,27 +37,34 @@ struct ImagePicker: View {
                 }
             }
             FormRow("SHA-256") {
-                HStack {
+                HStack(spacing: 8) {
                     TextField("необов'язково", text: $state.expectedSHA256)
                         .textFieldStyle(.roundedBorder)
-                        .font(.system(.body, design: .monospaced))
+                        .font(.system(.callout, design: .monospaced))
                         .disabled(state.isRunning)
+                        .help("Вставте SHA-256 із сайту дистрибутива (можна весь рядок із SHA256SUMS)")
                     Button("Порахувати") { state.computeChecksum() }
                         .disabled(!state.canComputeChecksum)
+                        .hoverLift()
+                        .help("Обчислити SHA-256 файлу образу")
                 }
             }
             if let line = checksumLine {
                 FormRow("") {
-                    Text(line.text)
-                        .font(.caption)
-                        .foregroundStyle(line.color)
-                        .textSelection(.enabled)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
+                    HStack(spacing: 4) {
+                        Label(line.text, systemImage: line.symbol)
+                            .foregroundStyle(line.color)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        if let hash = state.computedSHA256 {
+                            CopyButton(text: { hash }, help: "Скопіювати обчислений SHA-256")
+                        }
+                    }
+                    .font(.caption)
                 }
             }
         }
-        .fileImporter(isPresented: $state.isImportingImage, allowedContentTypes: Self.allowedTypes) { result in
+        .fileImporter(isPresented: importing.projectedValue, allowedContentTypes: Self.allowedTypes) { result in
             if case .success(let url) = result {
                 state.selectImage(at: url)
             }
@@ -69,15 +77,47 @@ struct ImagePicker: View {
         return parts.joined(separator: " · ")
     }
 
-    private var checksumLine: (text: String, color: Color)? {
+    private var checksumLine: (text: String, symbol: String, color: Color)? {
         switch state.checksumStatus {
-        case .match: return ("✓ SHA-256 збігається", .green)
-        case .mismatch: return ("✗ SHA-256 не збігається: \(state.computedSHA256 ?? "")", .red)
-        case .invalid: return ("Потрібно 64 шістнадцяткові символи", .red)
-        case .notComputed: return ("Буде перевірено під час запису або натисніть «Порахувати»", .secondary)
+        case .match: return ("SHA-256 збігається", "checkmark.seal.fill", .green)
+        case .mismatch: return ("SHA-256 не збігається: \(state.computedSHA256 ?? "")", "xmark.seal.fill", .red)
+        case .invalid: return ("Потрібно 64 шістнадцяткові символи", "exclamationmark.triangle.fill", .red)
+        case .notComputed: return ("Перевіриться під час запису або натисніть «Порахувати»", "clock", .secondary)
         case .empty:
             guard let hash = state.computedSHA256 else { return nil }
-            return ("SHA-256: \(hash)", .secondary)
+            return ("SHA-256: \(hash)", "number", .secondary)
         }
+    }
+}
+
+/// The image "field": the whole box is a click target that opens the file chooser,
+/// and it says that a file can also be dropped onto the window.
+private struct ImageField: View {
+    let image: AppState.SelectedImage?
+    let choose: () -> Void
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        Button(action: choose) {
+            HStack(spacing: 6) {
+                Image(systemName: image == nil ? "arrow.down.doc" : "opticaldisc")
+                    .foregroundStyle(image == nil ? Color.secondary : Color.accentColor)
+                    .frame(width: 16)
+                Text(image?.fileName ?? "Перетягніть .iso / .img сюди")
+                    .foregroundStyle(image == nil ? .secondary : .primary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 7)
+            .frame(height: 24)
+            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Color(nsColor: .separatorColor)))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .hoverLift()
+        .opacity(isEnabled ? 1 : 0.6)
+        .help(image?.url.path ?? "Натисніть, щоб обрати образ, або перетягніть файл на вікно")
     }
 }

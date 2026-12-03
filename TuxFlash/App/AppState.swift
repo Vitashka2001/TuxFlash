@@ -20,8 +20,10 @@ final class AppState: ObservableObject {
     // MARK: Device
     @Published private(set) var visibleDisks: [DiskInfo] = []
     @Published var selectedDiskID: String? {
-        didSet { if selectedDiskID != oldValue { result = nil } }
+        didSet { if selectedDiskID != oldValue && !isAdjustingSelection { result = nil } }
     }
+    /// Programmatic selection changes (stick pulled, auto-select) keep the last result visible.
+    private var isAdjustingSelection = false
     @Published var showLargeDisks = false {
         didSet { refreshVisibleDisks() }
     }
@@ -43,13 +45,6 @@ final class AppState: ObservableObject {
     }
     @Published var volumeLabel = VolumeLabel.defaultLabel
     @Published var quickFormat = true
-
-    // MARK: Window UI flags
-    // Kept here rather than in `@State`: the Command Line Tools ship without the
-    // SwiftUI macro plugin, and the project must stay buildable with `swift build`.
-    @Published var showAdvancedOptions = false
-    @Published var isImportingImage = false
-    @Published var isDropTargeted = false
 
     // MARK: Status
     struct OperationResult: Equatable {
@@ -83,6 +78,10 @@ final class AppState: ObservableObject {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
         log.info("TuxFlash \(version) запущено, macOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
         Self.current = self
+        #if DEBUG
+        // UI checks without clicking: TUXFLASH_DEBUG_MODE=format
+        if ProcessInfo.processInfo.environment["TUXFLASH_DEBUG_MODE"] == "format" { mode = .format }
+        #endif
     }
 
     var selectedDisk: DiskInfo? {
@@ -171,6 +170,18 @@ final class AppState: ObservableObject {
                 let message = (error as? OperationError)?.userMessage ?? error.localizedDescription
                 log.error("Не вдалося відкрити образ \(url.lastPathComponent): \(message)")
                 result = OperationResult(kind: .failure, message: message)
+            }
+        }
+    }
+
+    /// Eject button next to the device list.
+    func ejectSelectedDisk() {
+        guard !isRunning, let disk = selectedDisk else { return }
+        Task {
+            log.info("Вилучення \(disk.displayName)")
+            await DiskUtilClient(log: log).eject(disk)
+            if monitor.currentInfo(bsdName: disk.bsdName) == nil {
+                result = OperationResult(kind: .success, message: "Флешку вилучено — її можна виймати")
             }
         }
     }
@@ -380,7 +391,7 @@ final class AppState: ObservableObject {
             Notifier.shared.post(title: title, body: message)
         }
         switch kind {
-        case .success: log.info(message)
+        case .success: log.success(message)
         case .cancelled: log.warning(message)
         case .failure: log.error(message)
         }
@@ -419,9 +430,16 @@ final class AppState: ObservableObject {
 
     private func refreshVisibleDisks() {
         visibleDisks = DiskFilter.visible(allDisks, showLargeDisks: showLargeDisks)
+        isAdjustingSelection = true
+        defer { isAdjustingSelection = false }
         if let id = selectedDiskID, !visibleDisks.contains(where: { $0.id == id }) {
             selectedDiskID = nil
             log.info("Обраний пристрій \(id) більше недоступний — вибір скинуто")
+        }
+        // A single stick is the obvious choice; the erase dialog still names it before anything happens.
+        if selectedDiskID == nil, !isRunning, visibleDisks.count == 1, let only = visibleDisks.first {
+            selectedDiskID = only.id
+            log.info("Автоматично обрано єдиний пристрій: \(only.displayName)")
         }
     }
 }

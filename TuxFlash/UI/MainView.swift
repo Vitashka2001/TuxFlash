@@ -3,6 +3,7 @@ import SwiftUI
 struct MainView: View {
     @EnvironmentObject private var state: AppState
     @Environment(\.openWindow) private var openWindow
+    private let dropTargeted = State(initialValue: false)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -24,13 +25,16 @@ struct MainView: View {
                 ImagePicker()
             }
 
-            DisclosureGroup("Додаткові опції", isExpanded: $state.showAdvancedOptions) {
+            CollapsibleSection("Додаткові опції", storageKey: "advancedOptionsExpanded", summary: advancedSummary) {
                 VStack(alignment: .leading, spacing: 6) {
                     Toggle("Показувати великі диски (понад 256 ГБ)", isOn: $state.showLargeDisks)
-                    Toggle("Перевіряти після запису", isOn: $state.verifyAfterWrite)
+                        .help("Зовнішні диски більші за 256 ГБ зазвичай не флешки — тому за замовчуванням приховані")
+                    if state.mode == .writeImage {
+                        Toggle("Перевіряти після запису", isOn: $state.verifyAfterWrite)
+                            .help("Прочитати записане з флешки й порівняти SHA-256 з образом")
+                    }
                 }
-                .padding(.top, 6)
-                .padding(.leading, FormRowLayout.labelWidth)
+                .padding(.leading, 18)
                 .disabled(state.isRunning)
             }
 
@@ -42,77 +46,72 @@ struct MainView: View {
             SectionHeader("Статус")
             StatusBar()
 
-            Spacer(minLength: 0)
-
             Divider()
-            HStack {
-                Button("Журнал") { openWindow(id: WindowID.log) }
+                .padding(.top, 6)
+            HStack(spacing: 10) {
+                Button { openWindow(id: WindowID.log) } label: {
+                    Label("Журнал", systemImage: "list.bullet.rectangle")
+                }
+                .hoverLift()
+                .help("Журнал операцій: команди, вивід diskutil, помилки (⌘L)")
+                .keyboardShortcut("l", modifiers: .command)
+
                 Spacer()
+
                 if state.isRunning {
                     Button("СКАСУВАТИ") { state.cancel() }
                         .keyboardShortcut(.cancelAction)
                         .disabled(!state.progress.isCancellable)
+                        .hoverLift()
+                        .help(state.progress.isCancellable ? "Зупинити операцію" : "Цей крок не можна перервати")
                 } else {
                     Button("СТАРТ") { state.start() }
                         .keyboardShortcut(.defaultAction)
+                        .buttonStyle(.borderedProminent)
                         .disabled(!state.canStart)
+                        .hoverLift()
+                        .help(state.blockingIssue ?? "Почати")
                 }
                 Button("ЗАКРИТИ") { NSApp.terminate(nil) }
                     .disabled(state.isRunning)
+                    .hoverLift()
             }
             .controlSize(.large)
         }
         .padding(16)
-        .frame(width: 460, height: 620, alignment: .top)
+        .frame(width: 460, alignment: .top)
+        // The window follows the content: collapsing a section shrinks it.
+        .fixedSize(horizontal: false, vertical: true)
         .background(WindowCloseGuard { state.confirmQuit() })
-        .onDrop(of: [.fileURL], isTargeted: $state.isDropTargeted) { state.handleDrop($0) }
+        .onDrop(of: [.fileURL], isTargeted: dropTargeted.projectedValue) { state.handleDrop($0) }
         .overlay {
-            if state.isDropTargeted && !state.isRunning {
-                RoundedRectangle(cornerRadius: 10)
+            if dropTargeted.wrappedValue && !state.isRunning {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 3, dash: [8, 5]))
+                    .background(Color.accentColor.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay {
+                        Label("Відпустіть, щоб обрати образ", systemImage: "arrow.down.doc")
+                            .font(.headline)
+                            .padding(10)
+                            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    }
                     .padding(4)
                     .allowsHitTesting(false)
             }
         }
-    }
-}
-
-/// Bold section title followed by a hairline, in the spirit of classic imaging tools.
-struct SectionHeader: View {
-    let title: String
-    init(_ title: String) { self.title = title }
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Text(title).font(.headline)
-            VStack { Divider() }
+        .animation(.easeOut(duration: 0.15), value: dropTargeted.wrappedValue)
+        .animation(.easeOut(duration: 0.2), value: state.mode)
+        #if DEBUG
+        .onAppear {
+            if ProcessInfo.processInfo.environment["TUXFLASH_DEBUG_OPEN_LOG"] == "1" { openWindow(id: WindowID.log) }
         }
-        .padding(.top, 4)
-    }
-}
-
-enum FormRowLayout {
-    static let labelWidth: CGFloat = 110
-}
-
-/// Fixed-width label column + control, so all rows line up.
-struct FormRow<Content: View>: View {
-    let label: String
-    let alignment: VerticalAlignment
-    @ViewBuilder let content: Content
-
-    init(_ label: String, alignment: VerticalAlignment = .firstTextBaseline, @ViewBuilder content: () -> Content) {
-        self.label = label
-        self.alignment = alignment
-        self.content = content()
+        #endif
     }
 
-    var body: some View {
-        HStack(alignment: alignment, spacing: 8) {
-            Text(label)
-                .frame(width: FormRowLayout.labelWidth, alignment: .leading)
-            content
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
+    private var advancedSummary: String {
+        [
+            state.mode == .writeImage ? (state.verifyAfterWrite ? "перевірка після запису" : "без перевірки") : nil,
+            state.showLargeDisks ? "великі диски показано" : (state.mode == .format ? "великі диски приховано" : nil),
+        ].compactMap { $0 }.joined(separator: " · ")
     }
 }

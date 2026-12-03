@@ -9,15 +9,21 @@ struct StatusBar: View {
                 if state.isRunning && state.progress.fraction == nil {
                     ProgressView().progressViewStyle(.linear) // indeterminate
                 } else {
-                    ProgressView(value: state.progress.fraction ?? 0).progressViewStyle(.linear)
+                    ProgressBar(fraction: state.progress.fraction ?? 0, tint: barTint)
                 }
                 Text(percentText)
                     .monospacedDigit()
                     .frame(width: 40, alignment: .trailing)
             }
-            Text(statusLine)
-                .foregroundStyle(statusColor)
-                .fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                if let symbol {
+                    Image(systemName: symbol).foregroundStyle(statusColor)
+                }
+                Text(statusLine)
+                    .foregroundStyle(statusColor)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+            }
             Text(state.isRunning ? state.progress.detail : " ")
                 .font(.caption)
                 .monospacedDigit()
@@ -25,12 +31,23 @@ struct StatusBar: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
         }
+        .animation(.easeOut(duration: 0.2), value: state.result)
     }
 
     private var statusLine: String {
         if state.isRunning { return state.progress.phase }
         if let result = state.result { return result.message }
         return state.idleStatus
+    }
+
+    private var symbol: String? {
+        if state.isRunning { return nil }
+        switch state.result?.kind {
+        case .success?: return "checkmark.circle.fill"
+        case .failure?: return "xmark.octagon.fill"
+        case .cancelled?: return "exclamationmark.triangle.fill"
+        case nil: return state.blockingIssue == nil ? "checkmark.circle" : "info.circle"
+        }
     }
 
     private var statusColor: Color {
@@ -43,8 +60,38 @@ struct StatusBar: View {
         }
     }
 
+    private var barTint: Color {
+        switch state.result?.kind {
+        case .failure?: return .red
+        case .cancelled?: return .orange
+        case .success?: return .green
+        case nil: return .accentColor
+        }
+    }
+
     private var percentText: String {
         guard let fraction = state.progress.fraction else { return "" }
         return "\(Int((fraction * 100).rounded()))%"
+    }
+}
+
+/// Thin capsule bar: empty when idle (no stray dot like a zero-value ProgressView).
+private struct ProgressBar: View {
+    let fraction: Double
+    let tint: Color
+
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.primary.opacity(0.1))
+                if fraction > 0 {
+                    Capsule()
+                        .fill(tint)
+                        .frame(width: max(6, geometry.size.width * min(fraction, 1)))
+                }
+            }
+        }
+        .frame(height: 6)
+        .animation(.easeOut(duration: 0.2), value: fraction)
     }
 }

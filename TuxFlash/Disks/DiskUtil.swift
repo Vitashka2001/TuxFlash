@@ -111,7 +111,7 @@ struct DiskUtilClient {
         let log = self.log
         let result = try await ProcessRunner.run(DiskUtil.executable, arguments) { line in
             Task { @MainActor in
-                log.info("  \(line)")
+                log.output(line)
                 onLine?(line)
             }
         }
@@ -123,7 +123,7 @@ struct DiskUtilClient {
 
     private func logOutput(_ output: String) {
         for line in output.split(whereSeparator: \.isNewline) {
-            log.info("  \(line)")
+            log.output(String(line))
         }
     }
 }

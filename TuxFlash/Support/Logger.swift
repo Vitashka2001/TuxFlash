@@ -4,11 +4,15 @@ import os
 /// In-app operation log shown in the «Журнал» window, mirrored to the unified log.
 @MainActor
 final class LogStore: ObservableObject {
-    enum Level: String {
+    enum Level: String, CaseIterable {
         case info = "INFO"
+        case success = "OK"
         case warning = "WARN"
         case error = "ERROR"
+        /// A command that was run (diskutil, osascript, authopen).
         case command = "CMD"
+        /// Output of such a command.
+        case output = "OUT"
     }
 
     struct Entry: Identifiable {
@@ -31,18 +35,24 @@ final class LogStore: ObservableObject {
     }()
 
     func info(_ message: String) { append(.info, message) }
+    func success(_ message: String) { append(.success, message) }
+    func output(_ message: String) { append(.output, message) }
     func warning(_ message: String) { append(.warning, message) }
     func error(_ message: String) { append(.error, message) }
     func command(_ message: String) { append(.command, message) }
 
     func clear() { entries.removeAll() }
 
+    func time(of entry: Entry) -> String { Self.timeFormatter.string(from: entry.date) }
+
     func format(_ entry: Entry) -> String {
         "\(Self.timeFormatter.string(from: entry.date)) [\(entry.level.rawValue)] \(entry.message)"
     }
 
-    var plainText: String {
-        entries.map(format).joined(separator: "\n")
+    var plainText: String { plainText(levels: Set(Level.allCases)) }
+
+    func plainText(levels: Set<Level>) -> String {
+        entries.filter { levels.contains($0.level) }.map(format).joined(separator: "\n")
     }
 
     private func append(_ level: Level, _ message: String) {
@@ -53,7 +63,7 @@ final class LogStore: ObservableObject {
         switch level {
         case .error: osLog.error("\(message, privacy: .public)")
         case .warning: osLog.warning("\(message, privacy: .public)")
-        case .info, .command: osLog.info("\(message, privacy: .public)")
+        case .info, .success, .command, .output: osLog.info("\(message, privacy: .public)")
         }
     }
 }

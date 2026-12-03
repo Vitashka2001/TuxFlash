@@ -20,16 +20,20 @@ struct DiskInfo: Identifiable, Hashable {
     /// `/dev/rdisk4` — raw node, used for imaging.
     var rawDevicePath: String { "/dev/r\(bsdName)" }
 
-    /// Vendor + model without duplication or padding, e.g. `SanDisk Ultra`.
+    /// Placeholder vendor strings some USB bridges report instead of a brand.
+    static let genericVendors: Set<String> = ["usb", "generic", "mass", "mass storage", "storage", "unknown", "multiple", "usb2.0", "usb3.0"]
+
+    /// Vendor + model without duplication, padding or placeholder vendors, e.g. `SanDisk Ultra`.
     var productName: String {
-        let v = vendor.trimmingCharacters(in: .whitespacesAndNewlines)
+        var v = vendor.trimmingCharacters(in: .whitespacesAndNewlines)
         let m = model.trimmingCharacters(in: .whitespacesAndNewlines)
+        if Self.genericVendors.contains(v.lowercased()) { v = "" }
         switch (v.isEmpty, m.isEmpty) {
         case (true, true): return "Невідомий пристрій"
         case (true, false): return m
         case (false, true): return v
         case (false, false):
-            return m.lowercased().hasPrefix(v.lowercased()) ? m : "\(v) \(m)"
+            return m.lowercased().contains(v.lowercased()) ? m : "\(v) \(m)"
         }
     }
 

@@ -24,7 +24,7 @@ struct TuxFlashApp: App {
             LogView()
                 .environmentObject(log)
         }
-        .defaultSize(width: 640, height: 420)
+        .defaultSize(width: 680, height: 440)
     }
 }
 
@@ -38,6 +38,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Needed when launched as a bare executable (`swift run`) rather than an .app bundle.
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
+        ClickFocusMonitor.install()
+        #if DEBUG
+        // UI checks: TUXFLASH_DEBUG_APPEARANCE=light|dark
+        switch ProcessInfo.processInfo.environment["TUXFLASH_DEBUG_APPEARANCE"] {
+        case "light"?: NSApp.appearance = NSAppearance(named: .aqua)
+        case "dark"?: NSApp.appearance = NSAppearance(named: .darkAqua)
+        default: break
+        }
+        #endif
+        // SwiftUI puts the caret into the first text field; start without it.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { ClickFocusMonitor.clearTextFocus() }
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

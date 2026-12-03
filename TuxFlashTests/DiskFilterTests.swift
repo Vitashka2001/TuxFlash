@@ -134,6 +134,16 @@ final class DiskFilterTests: XCTestCase {
         XCTAssertEqual(info.productName, "Kingston DataTraveler 3.0")
     }
 
+    /// Real case: a SanDisk 3.2Gen1 stick reports vendor "USB" and the brand inside the model.
+    func testPlaceholderVendorIsDropped() throws {
+        let info = try evaluate(usbStick(bsd: "disk5", size: 61_524_148_224, overrides: [
+            kDADiskDescriptionDeviceVendorKey: "USB",
+            kDADiskDescriptionDeviceModelKey: "SanDisk 3.2Gen1",
+        ])).get()
+        XCTAssertEqual(info.productName, "SanDisk 3.2Gen1")
+        XCTAssertEqual(info.displayName, "SanDisk 3.2Gen1 (disk5) — 57,3 ГБ")
+    }
+
     func testWholeDiskNameParsing() {
         XCTAssertEqual(SystemDisk.wholeDiskName(of: "disk3s1s1"), "disk3")
         XCTAssertEqual(SystemDisk.wholeDiskName(of: "disk12"), "disk12")
