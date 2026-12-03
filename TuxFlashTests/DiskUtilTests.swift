@@ -84,7 +84,7 @@ final class DiskUtilTests: XCTestCase {
         XCTAssertEqual(AuthorizedDeviceOpener.classifyFailure(status: 1, stderr: "authorization canceled"), .authorizationCancelled)
         XCTAssertEqual(
             AuthorizedDeviceOpener.classifyFailure(status: 1, stderr: "open: Resource busy"),
-            .authorizationFailed("open: Resource busy")
+            .unmountFailed("open: Resource busy")
         )
     }
 

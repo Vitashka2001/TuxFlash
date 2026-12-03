@@ -1,4 +1,5 @@
 import Foundation
+import UniformTypeIdentifiers
 
 /// Single source of truth for the main window. All business logic lives here
 /// (and in the Disks / Writer modules), not in views.
@@ -48,6 +49,7 @@ final class AppState: ObservableObject {
     // SwiftUI macro plugin, and the project must stay buildable with `swift build`.
     @Published var showAdvancedOptions = false
     @Published var isImportingImage = false
+    @Published var isDropTargeted = false
 
     // MARK: Status
     struct OperationResult: Equatable {
@@ -78,7 +80,8 @@ final class AppState: ObservableObject {
             self?.refreshVisibleDisks()
         }
         monitor.start()
-        log.info("TuxFlash запущено")
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
+        log.info("TuxFlash \(version) запущено, macOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
         Self.current = self
     }
 
@@ -119,6 +122,33 @@ final class AppState: ObservableObject {
     var idleStatus: String { blockingIssue ?? "Готово до запуску" }
 
     // MARK: Actions
+
+    nonisolated static let imageExtensions: Set<String> = ["iso", "img"]
+
+    nonisolated static func isSupportedImage(_ url: URL) -> Bool {
+        imageExtensions.contains(url.pathExtension.lowercased())
+    }
+
+    /// Drag & drop of an image file onto the window (switches to «Записати образ»).
+    func handleDrop(_ providers: [NSItemProvider]) -> Bool {
+        guard !isRunning, let provider = providers.first(where: {
+            $0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier)
+        }) else { return false }
+        provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { [weak self] item, _ in
+            let url: URL? = (item as? Data).flatMap { URL(dataRepresentation: $0, relativeTo: nil) } ?? (item as? URL)
+            Task { @MainActor [weak self] in
+                guard let self, let url, !self.isRunning else { return }
+                guard Self.isSupportedImage(url) else {
+                    self.log.warning("Перетягнуто непідтримуваний файл: \(url.lastPathComponent)")
+                    self.result = OperationResult(kind: .failure, message: "Підтримуються лише образи .iso та .img")
+                    return
+                }
+                self.mode = .writeImage
+                self.selectImage(at: url)
+            }
+        }
+        return true
+    }
 
     func selectImage(at url: URL) {
         Task {
@@ -280,7 +310,7 @@ final class AppState: ObservableObject {
             guard let self, self.isRunning, !token.isCancelled else { return }
             self.progress = snapshot
         }
-        begin(title: title, subject: confirmed.displayName, token: token)
+        begin(title: title, subject: confirmed.displayName, token: token, notify: true)
         operation = Task { [weak self] in
             do {
                 if let outcome = try await work() {
@@ -289,6 +319,10 @@ final class AppState: ObservableObject {
                     self?.finish(.success, "ГОТОВО — \(title.lowercased()) завершено")
                 }
             } catch {
+                if case .io? = error as? OperationError {
+                    // DiskArbitration reports a pulled stick slightly after the I/O error.
+                    try? await Task.sleep(nanoseconds: 800_000_000)
+                }
                 self?.fail(error, disk: confirmed)
             }
         }
@@ -312,8 +346,13 @@ final class AppState: ObservableObject {
 
     private var sleepAssertion: SleepAssertion?
 
-    private func begin(title: String, subject: String, token: CancelToken) {
+    /// Whether the running operation should end with a system notification.
+    private var notifyOnFinish = false
+
+    private func begin(title: String, subject: String, token: CancelToken, notify: Bool = false) {
         log.info("\(title): \(subject)")
+        notifyOnFinish = notify
+        if notify { Notifier.shared.prepare() }
         cancelToken = token
         sleepAssertion = SleepAssertion(reason: "TuxFlash: \(title.lowercased())")
         result = nil
@@ -329,7 +368,17 @@ final class AppState: ObservableObject {
         sleepAssertion = nil
         progress = OperationProgress(phase: "", fraction: kind == .success ? 1 : nil)
         result = message.isEmpty ? nil : OperationResult(kind: kind, message: message)
+        defer { notifyOnFinish = false }
         guard !message.isEmpty else { return }
+        if notifyOnFinish {
+            let title: String
+            switch kind {
+            case .success: title = "TuxFlash — готово"
+            case .failure: title = "TuxFlash — помилка"
+            case .cancelled: title = "TuxFlash — скасовано"
+            }
+            Notifier.shared.post(title: title, body: message)
+        }
         switch kind {
         case .success: log.info(message)
         case .cancelled: log.warning(message)
@@ -338,11 +387,9 @@ final class AppState: ObservableObject {
     }
 
     private func fail(_ error: Error, disk: DiskInfo?) {
-        var opError = (error as? OperationError) ?? .commandFailed(error.localizedDescription)
-        if case .io = opError, let disk, monitor.currentInfo(bsdName: disk.bsdName) == nil {
-            log.error(opError.userMessage)
-            opError = .diskRemoved
-        }
+        log.info("Технічні деталі: \(String(reflecting: error))")
+        let opError = Self.humanize((error as? OperationError) ?? .commandFailed(error.localizedDescription),
+                                    diskStillPresent: disk.map { monitor.currentInfo(bsdName: $0.bsdName) != nil } ?? true)
         switch opError {
         case .authorizationCancelled:
             log.info("Авторизацію скасовано користувачем")
@@ -351,6 +398,20 @@ final class AppState: ObservableObject {
             finish(.cancelled, opError.userMessage)
         default:
             finish(.failure, opError.userMessage)
+        }
+    }
+
+    /// Maps low-level failures to the human messages of п.8.
+    nonisolated static func humanize(_ error: OperationError, diskStillPresent: Bool) -> OperationError {
+        switch error {
+        case .io(_, _, let code) where code == ENXIO || code == ENODEV || !diskStillPresent:
+            return .diskRemoved
+        case .io(_, _, let code) where code == EROFS:
+            return .writeProtected
+        case .verificationFailed where !diskStillPresent:
+            return .diskRemoved
+        default:
+            return error
         }
     }
 

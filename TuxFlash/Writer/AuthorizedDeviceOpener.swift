@@ -93,6 +93,12 @@ final class AuthorizedDeviceOpener {
         if stderr.isEmpty || stderr.localizedCaseInsensitiveContains("cancel") || stderr.contains("-60006") {
             return .authorizationCancelled
         }
+        if stderr.localizedCaseInsensitiveContains("read-only") {
+            return .writeProtected
+        }
+        if stderr.localizedCaseInsensitiveContains("busy") {
+            return .unmountFailed(stderr)
+        }
         return .authorizationFailed(stderr)
     }
 

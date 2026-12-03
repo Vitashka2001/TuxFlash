@@ -11,7 +11,7 @@ let package = Package(
         .executableTarget(
             name: "TuxFlash",
             path: "TuxFlash",
-            exclude: ["Info.plist"]
+            exclude: ["Info.plist", "Assets.xcassets"]
         ),
         .testTarget(
             name: "TuxFlashTests",

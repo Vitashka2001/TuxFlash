@@ -21,14 +21,21 @@ xcodebuild -scheme TuxFlash test
 
 Після зміни структури файлів перегенеруйте проєкт: `xcodegen generate`.
 
-Без Xcode (лише Command Line Tools) код компілюється через SwiftPM, а запустити його можна напряму:
+Без Xcode (лише Command Line Tools) можна зібрати повноцінний підписаний `.app`
+(універсальний, з іконкою, Hardened Runtime, ad-hoc підпис):
 
 ```sh
-swift build && .build/debug/TuxFlash
+./scripts/build-app.sh     # → build/TuxFlash.app
 ```
+
+Для швидкої перевірки коду: `swift build && .build/debug/TuxFlash` (без `.app` не працюють системні сповіщення).
 
 > Command Line Tools не мають XCTest і плагінів макросів, тому тести запускаються лише з Xcode,
 > а у SwiftUI-коді не використовується `@State`.
+
+Іконка генерується скриптом `swift scripts/make-icon.swift`.
+
+Ручний тест-план із реальною флешкою — у [TESTING.md](TESTING.md).
 
 ## Статус
 
@@ -38,4 +45,4 @@ swift build && .build/debug/TuxFlash
 | 2 | Форматування, «Відновити флешку» | ✅ |
 | 3 | Запис образу | ✅ |
 | 4 | Верифікація, SHA-256 | ✅ |
-| 5 | Полірування | — |
+| 5 | Полірування: сповіщення, drag & drop, іконка, помилки | ✅ |

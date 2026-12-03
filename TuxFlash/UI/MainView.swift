@@ -65,6 +65,15 @@ struct MainView: View {
         .padding(16)
         .frame(width: 460, height: 620, alignment: .top)
         .background(WindowCloseGuard { state.confirmQuit() })
+        .onDrop(of: [.fileURL], isTargeted: $state.isDropTargeted) { state.handleDrop($0) }
+        .overlay {
+            if state.isDropTargeted && !state.isRunning {
+                RoundedRectangle(cornerRadius: 10)
+                    .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 3, dash: [8, 5]))
+                    .padding(4)
+                    .allowsHitTesting(false)
+            }
+        }
     }
 }
 
