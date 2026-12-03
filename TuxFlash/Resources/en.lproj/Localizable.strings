@@ -194,6 +194,7 @@
 "Підключено: %@" = "Connected: %@";
 "Змінено: %@" = "Changed: %@";
 "Від'єднано: %@" = "Disconnected: %@";
+"Флешку від'єднано від комп'ютера" = "The stick was unplugged";
 "Автоматично обрано єдиний пристрій: %@" = "Selected the only device automatically: %@";
 "Обраний пристрій %@ більше недоступний — вибір скинуто" = "The selected device %@ is no longer available — selection cleared";
 "Перетягнуто непідтримуваний файл: %@" = "Unsupported file dropped: %@";

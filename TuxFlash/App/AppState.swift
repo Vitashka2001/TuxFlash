@@ -65,8 +65,21 @@ final class AppState: ObservableObject {
     /// The ⏏ button is working (eject can take a few seconds).
     @Published private(set) var isEjecting = false
     @Published private(set) var progress = OperationProgress(phase: "")
-    /// Outcome of the last operation, shown until the selection changes.
-    @Published private(set) var result: OperationResult?
+    /// Outcome of the last operation. It does not hang around forever:
+    /// * «можна виймати» after an eject (button or end of writing) stays until the
+    ///   stick is physically pulled out (60 s at most);
+    /// * other successes disappear after 10 s;
+    /// * errors and cancellations stay until something changes: a stick is
+    ///   plugged in or pulled out, another device or mode is chosen, a new operation.
+    @Published private(set) var result: OperationResult? {
+        didSet { resultChanged() }
+    }
+    private var resultExpiry: Task<Void, Never>?
+    private var resultSetAt = Date.distantPast
+    /// Watches the USB device of the stick the last operation (or eject) touched.
+    private var unplugWatcher: UnplugWatcher?
+    /// The stick was ejected and the message says it can be pulled out.
+    private var awaitingUnplug = false
 
     /// For the app delegate's quit confirmation.
     static weak var current: AppState?
@@ -81,8 +94,11 @@ final class AppState: ObservableObject {
         self.log = log
         self.monitor = DiskMonitor(log: log)
         monitor.onChange = { [weak self] disks in
-            self?.allDisks = disks
-            self?.refreshVisibleDisks()
+            guard let self else { return }
+            let arrived = Set(disks.map(\.bsdName)).subtracting(self.allDisks.map(\.bsdName))
+            self.allDisks = disks
+            self.refreshVisibleDisks()
+            if !arrived.isEmpty { self.diskArrived() }
         }
         monitor.start()
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
@@ -195,6 +211,7 @@ final class AppState: ObservableObject {
         guard !isRunning, !isEjecting, let disk = selectedDisk else { return }
         isEjecting = true
         result = nil
+        watchUnplug(of: disk)
         Task {
             defer { isEjecting = false }
             log.info(L("Вилучення %@", disk.displayName))
@@ -211,6 +228,7 @@ final class AppState: ObservableObject {
                 try? await Task.sleep(nanoseconds: 100_000_000)
             }
             if monitor.currentInfo(bsdName: disk.bsdName) == nil || outcome?.succeeded == true {
+                awaitingUnplug = unplugWatcher != nil
                 result = OperationResult(kind: .success, message: L("Флешку вилучено — її можна виймати"))
             } else {
                 let reason = outcome?.lastLine ?? ""
@@ -245,7 +263,7 @@ final class AppState: ObservableObject {
             }
             let expected = Hashing.normalizeSHA256(expectedSHA256)
             let verify = verifyAfterWrite
-            runOperation(title: L("Запис образу"), details: details) { disk, token, report in
+            runOperation(title: L("Запис образу"), details: details, ejectsAtEnd: true) { disk, token, report in
                 let job = WriteJob(disk: disk, image: image.url, imageSize: image.sizeBytes, verify: verify,
                                    log: self.log, cancel: token, onProgress: report)
                 return { [weak self] in
@@ -340,6 +358,7 @@ final class AppState: ObservableObject {
     private func runOperation(
         title: String,
         details: String,
+        ejectsAtEnd: Bool = false,
         makeJob: (DiskInfo, CancelToken, @escaping @MainActor (OperationProgress) -> Void) -> () async throws -> OperationResult?
     ) {
         guard let disk = verifiedSelection() else { return }
@@ -356,9 +375,13 @@ final class AppState: ObservableObject {
             self.progress = snapshot
         }
         begin(title: title, subject: confirmed.displayName, token: token, notify: true)
+        watchUnplug(of: confirmed)
         operation = Task { [weak self] in
             do {
                 if let outcome = try await work() {
+                    if ejectsAtEnd, outcome.kind == .success, let self {
+                        self.awaitingUnplug = self.unplugWatcher != nil
+                    }
                     self?.finish(outcome.kind, outcome.message)
                 } else {
                     self?.finish(.success, L("Готово — %@ завершено", title.lowercased()))
@@ -395,6 +418,7 @@ final class AppState: ObservableObject {
     private var notifyOnFinish = false
 
     private func begin(title: String, subject: String, token: CancelToken, notify: Bool = false) {
+        awaitingUnplug = false
         log.info("\(title): \(subject)")
         notifyOnFinish = notify
         if notify { Notifier.shared.prepare() }
@@ -458,6 +482,43 @@ final class AppState: ObservableObject {
         default:
             return error
         }
+    }
+
+    // MARK: Result lifetime
+
+    private func resultChanged() {
+        resultExpiry?.cancel()
+        resultExpiry = nil
+        guard let result else {
+            awaitingUnplug = false
+            // Also empty the (green / red) progress bar of the finished operation.
+            if !isRunning { progress = OperationProgress(phase: "") }
+            return
+        }
+        resultSetAt = Date()
+        guard result.kind == .success else { return }
+        let seconds: UInt64 = awaitingUnplug ? 60 : 10
+        resultExpiry = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: seconds * 1_000_000_000)
+            guard !Task.isCancelled, let self, !self.isRunning, self.result == result else { return }
+            self.result = nil
+        }
+    }
+
+    private func watchUnplug(of disk: DiskInfo) {
+        unplugWatcher = UnplugWatcher(bsdName: disk.bsdName) { [weak self] in
+            guard let self else { return }
+            self.unplugWatcher = nil
+            self.log.info(L("Флешку від'єднано від комп'ютера"))
+            if !self.isRunning { self.result = nil }
+        }
+    }
+
+    /// A stick plugged in (again) starts a new story: the old message goes.
+    /// Ignored right after a result appears — erasing makes the disk re-appear.
+    private func diskArrived() {
+        guard !isRunning, result != nil, Date().timeIntervalSince(resultSetAt) > 3 else { return }
+        result = nil
     }
 
     // MARK: Private

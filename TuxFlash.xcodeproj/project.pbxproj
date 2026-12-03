@@ -28,6 +28,7 @@
 		6A5868B45FE2BA989040439A /* ImageInspector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15F565616766772305223D4C /* ImageInspector.swift */; };
 		6B219D690D3BC522B606DF19 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = EB296E2A93E282157DC5DECE /* Assets.xcassets */; };
 		6EA49D4AC3A69EAF64738252 /* SleepAssertion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49F1FD1D7E1F79852FE3ADA5 /* SleepAssertion.swift */; };
+		702CBEFD7DB16D3B6DA72C91 /* UnplugWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81E1A528844AE87427563928 /* UnplugWatcher.swift */; };
 		7F8314D2D718187B3B5002A2 /* CancelToken.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76D554132C4BABE3AAE0F4CC /* CancelToken.swift */; };
 		819E0EFC56106251B80191DD /* Logger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D60E04D2DAA79A624E3ACE8 /* Logger.swift */; };
 		8252418E5E33102A0BCA1CD0 /* ImagePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8039FE0C996046F43E5B35A /* ImagePicker.swift */; };
@@ -102,6 +103,7 @@
 		740E233BDB6C543E0B0C7778 /* DiskAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiskAccess.swift; sourceTree = "<group>"; };
 		76D554132C4BABE3AAE0F4CC /* CancelToken.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CancelToken.swift; sourceTree = "<group>"; };
 		78E4C7CBA2B2721F767179ED /* VolumeLabelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolumeLabelTests.swift; sourceTree = "<group>"; };
+		81E1A528844AE87427563928 /* UnplugWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnplugWatcher.swift; sourceTree = "<group>"; };
 		88DEC50BF974B2BC2B81224E /* DiskMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiskMonitor.swift; sourceTree = "<group>"; };
 		8BF147D122DB7B3233C5DAAC /* ByteFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ByteFormat.swift; sourceTree = "<group>"; };
 		8C516E0B618041FD74EA7E2B /* TuxFlash.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TuxFlash.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -175,6 +177,7 @@
 				17899C89FA9C24475475724E /* FormatOptions.swift */,
 				9F45ECD91FA43ECAB02D0E20 /* MountBlocker.swift */,
 				C44189C25FE88EC61309A12A /* SystemDisk.swift */,
+				81E1A528844AE87427563928 /* UnplugWatcher.swift */,
 			);
 			path = Disks;
 			sourceTree = "<group>";
@@ -415,6 +418,7 @@
 				3D224EB16E5F6F5552C9E851 /* SystemDisk.swift in Sources */,
 				906574FBB94031EC2A81D62D /* ThroughputMeter.swift in Sources */,
 				2E60B827C9F7B67B47FA8A54 /* TuxFlashApp.swift in Sources */,
+				702CBEFD7DB16D3B6DA72C91 /* UnplugWatcher.swift in Sources */,
 				C01F04AC031AB61099F98DB3 /* WindowCloseGuard.swift in Sources */,
 				3984AE1867E0995DD34C012D /* WriteJob.swift in Sources */,
 			);
