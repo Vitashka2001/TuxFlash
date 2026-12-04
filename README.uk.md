@@ -116,6 +116,11 @@ TuxFlash свідомо не записує інсталятори Windows: це
 Скористайтеся Media Creation Tool від Microsoft на комп'ютері з Windows або ручними кроками з
 вбудованої інструкції (**Інструкція → Windows-образи**).
 
+> **Потрібні інсталятори Windows у TuxFlash?** Це реально зробити — інсталятор копіюється на флешку
+> FAT32, а завеликий `install.wim` ділиться на частини. Якщо TuxFlash вам знадобився і ви хотіли б таку
+> можливість — [створіть issue](https://github.com/Vitashka2001/TuxFlash/issues/new?template=feature_request.md&title=Windows+installer+support)
+> або поставте 👍 на вже наявний: якщо це буде комусь потрібно, я з радістю допиляю.
+
 ## Як це працює
 
 - Диски знаходяться через DiskArbitration; диски, на яких лежать `/` і `/System/Volumes/Data`,

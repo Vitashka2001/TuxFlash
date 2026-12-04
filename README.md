@@ -124,6 +124,11 @@ boot), and their `install.wim` is larger than 4 GB, which does not fit on FAT32 
 Use Microsoft's Media Creation Tool on a Windows PC, or follow the manual steps in the built-in guide
 (**Guide → Windows images**).
 
+> **Want Windows installers in TuxFlash?** It is doable — the installer is copied onto a FAT32 stick and
+> the oversized `install.wim` is split into parts. If TuxFlash is useful to you and you would like this,
+> [open an issue](https://github.com/Vitashka2001/TuxFlash/issues/new?template=feature_request.md&title=Windows+installer+support)
+> or add a 👍 to an existing one — with some interest I will gladly build it.
+
 ## How it works
 
 - Disks are discovered with DiskArbitration; the disks backing `/` and `/System/Volumes/Data` are found
