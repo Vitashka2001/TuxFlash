@@ -16,10 +16,30 @@ final class RawDevice {
         _ = fcntl(fd, F_NOCACHE, 1)
     }
 
-    func synchronize() throws {
-        if fsync(fd) != 0 {
-            throw OperationError.io(.write, offset: 0, errno: errno)
-        }
+    /// Logical block size of the device: 512, or 4096 on "4Kn" drives. Raw I/O
+    /// must come in whole blocks.
+    var blockSize: Int {
+        var size: UInt32 = 0
+        guard ioctl(fd, DiskIOCTL.getBlockSize, &size) == 0, size >= 512 else { return Sector.size }
+        return Int(size)
+    }
+
+    /// Capacity in bytes as the open device reports it; nil for a plain file.
+    var capacity: Int64? {
+        var count: UInt64 = 0
+        guard ioctl(fd, DiskIOCTL.getBlockCount, &count) == 0 else { return nil }
+        return Int64(count) * Int64(blockSize)
+    }
+
+    /// Makes the device commit its own write cache to the flash. `fsync` on a raw
+    /// device returns at once without doing that, and the stick is not ejected
+    /// after writing, so this is what makes «можна виймати» true. Returns false
+    /// when the device refused (e.g. a plain file in tests).
+    @discardableResult
+    func synchronizeCache() -> Bool {
+        var request = DiskIOCTL.SynchronizeRequest() // offset 0, length 0: the whole device
+        if ioctl(fd, DiskIOCTL.synchronize, &request) == 0 { return true }
+        return ioctl(fd, DiskIOCTL.synchronizeCacheLegacy) == 0
     }
 
     func close() {
@@ -29,6 +49,25 @@ final class RawDevice {
     }
 
     deinit { close() }
+}
+
+/// `<sys/disk.h>` requests; the C macros are not imported into Swift.
+enum DiskIOCTL {
+    /// `dk_synchronize_t`: offset, length, options, 4 reserved bytes.
+    struct SynchronizeRequest {
+        var offset: UInt64 = 0
+        var length: UInt64 = 0
+        var options: UInt32 = 0
+        var reserved: UInt32 = 0
+    }
+
+    // _IOR('d', 24, uint32_t), _IOR('d', 25, uint64_t)
+    static let getBlockSize: UInt = 0x4004_6418
+    static let getBlockCount: UInt = 0x4008_6419
+    // _IOW('d', 22, dk_synchronize_t)
+    static let synchronize: UInt = 0x8000_0000 | (UInt(MemoryLayout<SynchronizeRequest>.size & 0x1FFF) << 16) | 0x6416
+    // _IO('d', 22): DKIOCSYNCHRONIZECACHE, for older drivers
+    static let synchronizeCacheLegacy: UInt = 0x2000_6416
 }
 
 /// Opens `/dev/rdiskN` for read/write through `/usr/libexec/authopen`, which
@@ -84,12 +123,17 @@ final class AuthorizedDeviceOpener {
             }
             Darwin.close(fd)
         }
-        throw classifyFailure(status: process.terminationStatus, stderr: stderr)
+        throw classifyFailure(status: process.terminationStatus, stderr: stderr,
+                              crashed: process.terminationReason == .uncaughtSignal)
     }
 
     /// authopen prints nothing (or a "canceled" note) when the user dismisses the
     /// prompt, and an `open:` error when the device itself cannot be opened.
-    static func classifyFailure(status: Int32, stderr: String) -> OperationError {
+    /// A crash also prints nothing, but must not pass for a quiet cancel.
+    static func classifyFailure(status: Int32, stderr: String, crashed: Bool = false) -> OperationError {
+        if crashed {
+            return .authorizationFailed(stderr.isEmpty ? L("authopen аварійно завершився (сигнал %@)", status) : stderr)
+        }
         if stderr.isEmpty || stderr.localizedCaseInsensitiveContains("cancel") || stderr.contains("-60006") {
             return .authorizationCancelled
         }

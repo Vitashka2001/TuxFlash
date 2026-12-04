@@ -187,7 +187,8 @@ final class DiskMonitor {
         guard raw[kDADiskDescriptionMediaWholeKey as String] as? Bool == true else { return }
 
         switch DiskFilter.evaluate(raw, protectedDisks: protectedDisks) {
-        case .success(let info):
+        case .success(var info):
+            info.mediaID = DiskIdentity.mediaID(of: disk)
             let previous = byName.updateValue(info, forKey: info.bsdName)
             if previous == nil {
                 log.info(L("Підключено: %@", info.displayName))

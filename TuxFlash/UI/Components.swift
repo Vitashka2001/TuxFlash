@@ -4,7 +4,9 @@ import SwiftUI
 /// The label column is as wide as the longest *visible* label (in the current
 /// language), measured at runtime: no wasted gap between short labels and their
 /// controls, and every row still lines up on one grid. Rows inside a hidden
-/// Reveal / SwitchReveal pane do not count; the column glides to its new width.
+/// Reveal do not count; the column glides to its new width. Both panes of a
+/// SwitchReveal always count, so switching between them never moves the rows
+/// around it (in English «SHA-256» is wider than «Device»).
 private struct FormLabelWidthKey: PreferenceKey {
     static var defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
@@ -181,7 +183,8 @@ struct SwitchReveal<First: View, Second: View>: View {
             })
             .onPreferenceChange(RevealHeightKey.self) { height.wrappedValue = $0 }
             .transformPreference(RevealHeightKey.self) { $0 = 0 }
-            .countsFormLabels(visible)
+            // Labels count even when hidden: the two panes are alternatives, and the
+            // shared column must not change width when switching between them.
             // Disabled too, not only transparent: the hidden pane lies right under the
             // visible one, and its text fields would still show the I-beam cursor there.
             .disabled(!visible)

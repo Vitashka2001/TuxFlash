@@ -81,6 +81,10 @@ final class DiskUtilTests: XCTestCase {
 
     func testAuthopenFailureClassification() {
         XCTAssertEqual(AuthorizedDeviceOpener.classifyFailure(status: 1, stderr: ""), .authorizationCancelled)
+        // A crash prints nothing either, but must not pass for a quiet cancel.
+        guard case .authorizationFailed = AuthorizedDeviceOpener.classifyFailure(status: 9, stderr: "", crashed: true) else {
+            return XCTFail("a crashed authopen is a failure")
+        }
         XCTAssertEqual(AuthorizedDeviceOpener.classifyFailure(status: 1, stderr: "authorization canceled"), .authorizationCancelled)
         XCTAssertEqual(
             AuthorizedDeviceOpener.classifyFailure(status: 1, stderr: "open: Resource busy"),

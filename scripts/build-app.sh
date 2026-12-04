@@ -7,6 +7,7 @@
 #   SIGN_IDENTITY  codesign identity, e.g. "Developer ID Application: Name (TEAMID)".
 #                  Default "-" = ad-hoc signature (fine for local use).
 #   VERSION        overrides MARKETING_VERSION from project.yml (CI sets it from the tag).
+#   REQUIRE_UNIVERSAL=1  fail instead of falling back to the native architecture (releases).
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -16,9 +17,13 @@ SIGN_IDENTITY=${SIGN_IDENTITY:--}
 APP=build/TuxFlash.app
 
 # Universal if the toolchain can do it, otherwise the native architecture.
-if swift build -c release --arch arm64 --arch x86_64 >/dev/null 2>&1; then
+if [ "${REQUIRE_UNIVERSAL:-0}" = 1 ]; then
+    swift build -c release --arch arm64 --arch x86_64
+    BIN=$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/TuxFlash
+elif swift build -c release --arch arm64 --arch x86_64 >/dev/null 2>&1; then
     BIN=$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/TuxFlash
 else
+    echo "note: universal build failed, building for $(uname -m) only" >&2
     swift build -c release
     BIN=$(swift build -c release --show-bin-path)/TuxFlash
 fi
@@ -52,4 +57,8 @@ else
     codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP"
 fi
 codesign --verify --strict "$APP"
-echo "Built $APP ($(lipo -archs "$APP/Contents/MacOS/TuxFlash"))"
+ARCHS=$(lipo -archs "$APP/Contents/MacOS/TuxFlash")
+if [ "${REQUIRE_UNIVERSAL:-0}" = 1 ]; then
+    case "$ARCHS" in *arm64*x86_64*|*x86_64*arm64*) ;; *) echo "error: not universal: $ARCHS" >&2; exit 1 ;; esac
+fi
+echo "Built $APP ($ARCHS)"

@@ -212,7 +212,6 @@
 "Авторизацію скасовано користувачем" = "Authorization cancelled by the user";
 "Не вдалося заблокувати автомонтування" = "Could not block automatic mounting";
 "authopen: відкриття %@" = "authopen: opening %@";
-"Доступ до %@ отримано" = "Access to %@ granted";
 "Відформатовано %@: %@, %@, мітка «%@»" = "Formatted %@: %@, %@, label “%@”";
 "Затирання перших і останніх 1 МіБ (залишки старої GPT)" = "Wiping the first and last 1 MiB (leftovers of an old GPT)";
 "Запис %@ (%@) → %@" = "Writing %@ (%@) → %@";
@@ -241,3 +240,17 @@
 "Вільне місце на змонтованих томах" = "Free space on the mounted volumes";
 "Не змонтовано %@" = "Not mounted %@";
 "Розділи, які macOS не відкриває (Linux, образ ISO, службові):" = "Partitions macOS does not open (Linux, ISO image, system):";
+
+/* Safety checks before and after the password prompt */
+"Готово — флешку відформатовано (%@, %@)" = "Done — the stick is formatted (%@, %@)";
+"Готово — флешку відновлено: FAT32, мітка «USB»" = "Done — the stick is restored: FAT32, label “USB”";
+"Образ записано, але перевірку скасовано — флешкою, найімовірніше, можна користуватися" = "The image is written but the check was cancelled — the stick is most likely fine to use";
+"Відкритий пристрій має інший розмір (%@ замість %@)" = "The opened device has a different size (%@ instead of %@)";
+"Доступ до %@ отримано (блок %@ байт)" = "Access to %@ granted (%@-byte blocks)";
+"Під іменем %@ тепер інший пристрій — операцію зупинено, нічого не записано" = "%@ is now a different device — the operation was stopped, nothing was written";
+"Кеш флешки скинуто на носій" = "The stick's cache was flushed to the flash";
+"Флешка не підтримує примусове скидання кешу — перед вийманням зачекайте кілька секунд" = "The stick does not support a forced cache flush — wait a few seconds before unplugging it";
+"Перевірку скасовано — образ записано повністю, але не перевірено" = "Check cancelled — the image is fully written but not verified";
+"authopen аварійно завершився (сигнал %@)" = "authopen crashed (signal %@)";
+"%@: файл змінився після вибору — оберіть його ще раз" = "%@: the file changed after it was chosen — choose it again";
+"Образ лежить на цій самій флешці — скопіюйте його на Mac" = "The image is on this very stick — copy it to the Mac first";

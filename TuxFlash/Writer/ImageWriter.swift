@@ -5,22 +5,50 @@ import Foundation
 enum ImageWriter {
     static let blockSize = 4 * 1024 * 1024
 
+    /// Opens the image for reading and checks it still has the size it had when it
+    /// was chosen. Done before the stick is touched, so a moved, deleted or replaced
+    /// file never costs the stick its partition table.
+    static func openImage(_ image: URL, expectedSize: Int64) throws -> Int32 {
+        let fd = open(image.path, O_RDONLY)
+        guard fd >= 0 else {
+            throw OperationError.imageRead("\(image.lastPathComponent): \(String(cString: strerror(errno)))")
+        }
+        var info = stat()
+        guard fstat(fd, &info) == 0, Int64(info.st_size) == expectedSize else {
+            close(fd)
+            throw OperationError.imageRead(L("%@: файл змінився після вибору — оберіть його ще раз", image.lastPathComponent))
+        }
+        _ = fcntl(fd, F_NOCACHE, 1)
+        return fd
+    }
+
     /// Writes `imageSize` bytes of `image` to `deviceFD` from offset 0. The last
-    /// block is zero-padded to a whole sector. Returns the image's SHA-256,
-    /// computed on the fly. `progress` gets cumulative image bytes written.
+    /// block is zero-padded to a whole device block (`sectorSize`). Returns the
+    /// image's SHA-256, computed on the fly. `progress` gets cumulative image bytes written.
     static func write(
         image: URL,
         imageSize: Int64,
         deviceFD: Int32,
+        sectorSize: Int = Sector.size,
         cancel: CancelToken,
         progress: (Int64) -> Void
     ) throws -> String {
-        let imageFD = open(image.path, O_RDONLY)
-        guard imageFD >= 0 else {
-            throw OperationError.imageRead("\(image.lastPathComponent): \(String(cString: strerror(errno)))")
-        }
+        let imageFD = try openImage(image, expectedSize: imageSize)
         defer { close(imageFD) }
-        _ = fcntl(imageFD, F_NOCACHE, 1)
+        return try write(imageFD: imageFD, name: image.lastPathComponent, imageSize: imageSize, deviceFD: deviceFD,
+                         sectorSize: sectorSize, cancel: cancel, progress: progress)
+    }
+
+    /// Same, from an image already opened with `openImage` (the caller closes it).
+    static func write(
+        imageFD: Int32,
+        name: String,
+        imageSize: Int64,
+        deviceFD: Int32,
+        sectorSize: Int = Sector.size,
+        cancel: CancelToken,
+        progress: (Int64) -> Void
+    ) throws -> String {
 
         let buffer = try AlignedBuffer(size: blockSize)
         var hash = SHA256Stream()
@@ -29,10 +57,10 @@ enum ImageWriter {
         for block in BlockPlan(totalBytes: imageSize, blockSize: blockSize) {
             if cancel.isCancelled { throw OperationError.cancelled }
             let length = Int(block.count)
-            try readImage(fd: imageFD, into: buffer.pointer, length: length, offset: block.lowerBound, name: image.lastPathComponent)
+            try readImage(fd: imageFD, into: buffer.pointer, length: length, offset: block.lowerBound, name: name)
             hash.update(UnsafeRawBufferPointer(start: buffer.pointer, count: length))
 
-            let padded = Sector.paddedLength(length)
+            let padded = Sector.paddedLength(length, multiple: sectorSize)
             if padded > length {
                 memset(buffer.pointer + length, 0, padded - length)
             }
@@ -52,6 +80,7 @@ enum ImageWriter {
         deviceFD: Int32,
         length: Int64,
         expectedSHA256: String,
+        sectorSize: Int = Sector.size,
         cancel: CancelToken,
         progress: (Int64) -> Void
     ) throws {
@@ -62,7 +91,7 @@ enum ImageWriter {
         for block in BlockPlan(totalBytes: length, blockSize: blockSize) {
             if cancel.isCancelled { throw OperationError.cancelled }
             let count = Int(block.count)
-            try readDevice(fd: deviceFD, into: buffer.pointer, length: Sector.paddedLength(count), offset: block.lowerBound)
+            try readDevice(fd: deviceFD, into: buffer.pointer, length: Sector.paddedLength(count, multiple: sectorSize), offset: block.lowerBound)
             hash.update(UnsafeRawBufferPointer(start: buffer.pointer, count: count))
             verified += Int64(count)
             progress(verified)

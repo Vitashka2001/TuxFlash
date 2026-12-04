@@ -52,6 +52,30 @@ final class ImageWriterTests: XCTestCase {
         XCTAssertTrue(device[image.count...].allSatisfy { $0 == 0xEE }, "nothing past the image is touched")
     }
 
+    func testPaddingFollowsTheDeviceBlockSize() throws {
+        // A "4Kn" device: the last partial block is padded to 4096, not 512.
+        let image = pattern(5000)
+        let imageURL = try tempFile(image)
+        let deviceURL = try tempFile(Data(repeating: 0xEE, count: 16384))
+        let fd = open(deviceURL.path, O_RDWR)
+        defer { close(fd) }
+        _ = try ImageWriter.write(image: imageURL, imageSize: 5000, deviceFD: fd, sectorSize: 4096, cancel: CancelToken()) { _ in }
+        let device = try Data(contentsOf: deviceURL)
+        XCTAssertEqual(device.prefix(5000), image)
+        XCTAssertTrue(device[5000..<8192].allSatisfy { $0 == 0 }, "padded up to the next 4096-byte block")
+        XCTAssertTrue(device[8192...].allSatisfy { $0 == 0xEE })
+    }
+
+    func testImageThatChangedSizeIsRefusedBeforeWriting() throws {
+        let imageURL = try tempFile(pattern(4096))
+        XCTAssertThrowsError(try ImageWriter.openImage(imageURL, expectedSize: 8192)) {
+            guard case .imageRead? = $0 as? OperationError else { return XCTFail("\($0)") }
+        }
+        let fd = try ImageWriter.openImage(imageURL, expectedSize: 4096)
+        XCTAssertGreaterThanOrEqual(fd, 0)
+        close(fd)
+    }
+
     func testOddSizedImageIsZeroPaddedToSector() throws {
         let image = pattern(1000)
         var progress: [Int64] = []

@@ -15,6 +15,8 @@ final class AppState: ObservableObject {
         let url: URL
         let sizeBytes: Int64
         let report: ImageReport
+        /// Whole disk the file lies on (`disk5`), to refuse writing a stick onto itself.
+        var wholeDisk: String? = nil
         var fileName: String { url.lastPathComponent }
     }
 
@@ -94,6 +96,9 @@ final class AppState: ObservableObject {
     /// it appears, so releasing it later does not mount anything).
     private var heldMountBlock: MountBlocker?
     private var heldMountBlockExpiry: Task<Void, Never>?
+    private var heldMountBlockDisk: String?
+    /// Bumped on every image pick, so a slow inspection that finishes late is ignored.
+    private var imagePickGeneration = 0
 
     /// For the app delegate's quit confirmation.
     static weak var current: AppState?
@@ -109,8 +114,11 @@ final class AppState: ObservableObject {
         self.monitor = DiskMonitor(log: log)
         monitor.onChange = { [weak self] disks in
             guard let self else { return }
-            let arrived = Set(disks.map(\.bsdName)).subtracting(self.allDisks.map(\.bsdName))
+            let names = Set(disks.map(\.bsdName))
+            let arrived = names.subtracting(self.allDisks.map(\.bsdName))
+            let departed = Set(self.allDisks.map(\.bsdName)).subtracting(names)
             self.allDisks = disks
+            if let held = self.heldMountBlockDisk, departed.contains(held) { self.stickWasRemoved() }
             self.refreshVisibleDisks()
             if !arrived.isEmpty { self.diskArrived() }
             self.refreshUsage()
@@ -159,20 +167,23 @@ final class AppState: ObservableObject {
             if image.sizeBytes > disk.sizeBytes {
                 return L("Образ (%@) більший за флешку (%@)", ByteFormat.size(image.sizeBytes), ByteFormat.size(disk.sizeBytes))
             }
+            if image.wholeDisk == disk.bsdName {
+                return L("Образ лежить на цій самій флешці — скопіюйте його на Mac")
+            }
         case .format:
             if let problem = VolumeLabel.validate(volumeLabel, for: fileSystem) { return problem.message }
         }
         return nil
     }
 
-    var canStart: Bool { !isRunning && blockingIssue == nil }
+    var canStart: Bool { !isRunning && !isEjecting && blockingIssue == nil }
 
     /// Pasted checksum vs. the computed one (п.5.2).
     var checksumStatus: ChecksumStatus {
         ChecksumStatus(expected: expectedSHA256, computed: computedSHA256)
     }
 
-    var canComputeChecksum: Bool { !isRunning && image != nil }
+    var canComputeChecksum: Bool { !isRunning && !isEjecting && image != nil }
 
     /// Status line shown when nothing is running.
     var idleStatus: String { blockingIssue ?? L("Готово до запуску") }
@@ -207,6 +218,9 @@ final class AppState: ObservableObject {
     }
 
     func selectImage(at url: URL) {
+        guard !isRunning else { return }
+        imagePickGeneration += 1
+        let generation = imagePickGeneration
         Task {
             do {
                 let (size, report) = try await Task.detached(priority: .userInitiated) { () throws -> (Int64, ImageReport) in
@@ -216,7 +230,9 @@ final class AppState: ObservableObject {
                     }
                     return (Int64(size), try ImageInspector.inspect(url: url))
                 }.value
-                image = SelectedImage(url: url, sizeBytes: size, report: report)
+                guard generation == imagePickGeneration, !isRunning else { return }
+                image = SelectedImage(url: url, sizeBytes: size, report: report,
+                                      wholeDisk: SystemDisk.mountedDeviceBSDName(for: url.path).flatMap(SystemDisk.wholeDiskName))
                 computedSHA256 = nil
                 result = nil
                 log.info(L("Обрано образ: %@ (%@), тип: %@, мітка: %@", url.lastPathComponent, ByteFormat.size(size),
@@ -224,6 +240,7 @@ final class AppState: ObservableObject {
                 if let reason = report.blockingReason { log.warning(reason) }
                 if let warning = report.warning { log.warning(warning) }
             } catch {
+                guard generation == imagePickGeneration, !isRunning else { return }
                 let message = (error as? OperationError)?.userMessage ?? error.localizedDescription
                 log.error(L("Не вдалося відкрити образ %@: %@", url.lastPathComponent, message))
                 result = OperationResult(kind: .failure, message: message)
@@ -278,7 +295,8 @@ final class AppState: ObservableObject {
             )
             let details = L("Буде створено %@ + %@, мітка «%@»", partitionScheme.title, fileSystem.title, volumeLabel)
                 + (quickFormat ? "." : L(", а перед цим увесь диск буде затерто нулями (це довго)."))
-            runFormat(kind, title: L("Форматування"), details: details)
+            runFormat(kind, title: L("Форматування"), details: details,
+                      success: L("Готово — флешку відформатовано (%@, %@)", fileSystem.title, partitionScheme.title))
         case .writeImage:
             guard let image else { return }
             var details = L("Образ %@ (%@) буде записано побайтово.", image.fileName, ByteFormat.size(image.sizeBytes))
@@ -294,8 +312,11 @@ final class AppState: ObservableObject {
                                    log: self.log, cancel: token, onProgress: report)
                 return { [weak self] in
                     try await job.run()
-                    self?.holdMountBlock(job.mountBlock)
+                    self?.holdMountBlock(job.mountBlock, for: disk.bsdName)
                     guard let hash = job.imageSHA256 else { return nil }
+                    if job.verificationCancelled {
+                        return OperationResult(kind: .cancelled, message: L("Образ записано, але перевірку скасовано — флешкою, найімовірніше, можна користуватися"))
+                    }
                     if self?.image?.url == image.url { self?.computedSHA256 = hash }
                     if let expected, expected != hash {
                         return OperationResult(kind: .failure, message: L("Записано, але SHA-256 образу не збігається з указаним — образ, ймовірно, пошкоджений"))
@@ -345,12 +366,13 @@ final class AppState: ObservableObject {
 
     /// «Відновити флешку»: wipe both edges + FAT32 / MBR / `USB` in one click.
     func restoreDrive() {
-        guard !isRunning, let disk = selectedDisk, disk.isWritable else { return }
+        guard canRestore else { return }
         runFormat(.restore, title: L("Відновлення флешки"),
-                  details: L("Таблиці розділів буде затерто, а флешку відформатовано у FAT32 (MBR) з міткою «USB»."))
+                  details: L("Таблиці розділів буде затерто, а флешку відформатовано у FAT32 (MBR) з міткою «USB»."),
+                  success: L("Готово — флешку відновлено: FAT32, мітка «USB»"))
     }
 
-    var canRestore: Bool { !isRunning && selectedDisk?.isWritable == true }
+    var canRestore: Bool { !isRunning && !isEjecting && selectedDisk?.isWritable == true }
 
     func cancel() {
         guard isRunning, progress.isCancellable else { return }
@@ -376,10 +398,10 @@ final class AppState: ObservableObject {
 
     // MARK: Operation flow
 
-    private func runFormat(_ kind: FormatJob.Kind, title: String, details: String) {
+    private func runFormat(_ kind: FormatJob.Kind, title: String, details: String, success: String) {
         runOperation(title: title, details: details) { disk, token, report in
             let job = FormatJob(disk: disk, kind: kind, log: self.log, cancel: token, onProgress: report)
-            return { try await job.run(); return nil }
+            return { try await job.run(); return OperationResult(kind: .success, message: success) }
         }
     }
 
@@ -396,7 +418,12 @@ final class AppState: ObservableObject {
             return
         }
         // The stick could have been swapped while the dialog was open.
-        guard let confirmed = verifiedSelection(), confirmed.isSameDevice(as: disk) else { return }
+        guard let confirmed = verifiedSelection() else { return }
+        guard confirmed.isSameDevice(as: disk) else {
+            log.error(L("Повторна перевірка: %@ змінився або зник", disk.bsdName))
+            result = OperationResult(kind: .failure, message: OperationError.diskChanged.userMessage)
+            return
+        }
 
         let token = CancelToken()
         let work = makeJob(confirmed, token) { [weak self] snapshot in
@@ -461,6 +488,7 @@ final class AppState: ObservableObject {
 
     private func finish(_ kind: OperationResult.Kind, _ message: String) {
         isRunning = false
+        quitConfirmed = false
         operation = nil
         cancelToken = nil
         sleepAssertion?.release()
@@ -541,10 +569,18 @@ final class AppState: ObservableObject {
         computedSHA256 = nil
     }
 
-    private func holdMountBlock(_ block: MountBlocker?) {
+    /// The stick of the last result is gone (USB unplug, or its disk vanished — an SD
+    /// card pulled from a reader that stays connected).
+    private func stickWasRemoved() {
+        releaseHeldMountBlock()
+        if !isRunning { result = nil }
+    }
+
+    private func holdMountBlock(_ block: MountBlocker?, for bsdName: String) {
         releaseHeldMountBlock()
         guard let block else { return }
         heldMountBlock = block
+        heldMountBlockDisk = bsdName
         heldMountBlockExpiry = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 120 * 1_000_000_000)
             guard !Task.isCancelled else { return }
@@ -557,15 +593,16 @@ final class AppState: ObservableObject {
         heldMountBlockExpiry = nil
         heldMountBlock?.release()
         heldMountBlock = nil
+        heldMountBlockDisk = nil
     }
 
     private func watchUnplug(of disk: DiskInfo) {
         unplugWatcher = UnplugWatcher(bsdName: disk.bsdName) { [weak self] in
             guard let self else { return }
-            self.unplugWatcher = nil
-            self.releaseHeldMountBlock()
+            // Not inside IOKit's own callback: the watcher's deinit destroys the port it runs on.
+            DispatchQueue.main.async { self.unplugWatcher = nil }
             self.log.info(L("Флешку від'єднано від комп'ютера"))
-            if !self.isRunning { self.result = nil }
+            self.stickWasRemoved()
         }
     }
 

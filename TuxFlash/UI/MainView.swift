@@ -5,6 +5,7 @@ struct MainView: View {
     @Environment(\.openWindow) private var openWindow
     private let dropTargeted = State(initialValue: false)
     private let contentSize = State(initialValue: CGSize.zero)
+    private let logHeight = State(initialValue: LogPanel.preferredHeight)
 
     /// Gap between rows. Rows carry it as bottom padding (not VStack spacing), so a
     /// collapsed drawer leaves no empty gap behind.
@@ -26,7 +27,10 @@ struct MainView: View {
                         Color.clear.preference(key: ContentSizeKey.self, value: proxy.size)
                     })
             }
-            .onPreferenceChange(ContentSizeKey.self) { contentSize.wrappedValue = $0 }
+            .onPreferenceChange(ContentSizeKey.self) { size in
+                contentSize.wrappedValue = size
+                fitLogToScreen(contentHeight: size.height)
+            }
             .clipped()
             .background(WindowSizeFitter(size: contentSize.wrappedValue))
             .background(WindowCloseGuard { state.confirmQuit() })
@@ -38,11 +42,37 @@ struct MainView: View {
             #endif
     }
 
+    /// The window cannot scroll or be resized, so on a short screen (1440×900 with the
+    /// Dock, everything open) the log list gives up height to keep «Старт» on screen.
+    private func fitLogToScreen(contentHeight: CGFloat) {
+        guard state.logExpanded, var available = NSScreen.main?.visibleFrame.height else { return }
+        #if DEBUG
+        if let forced = ProcessInfo.processInfo.environment["TUXFLASH_DEBUG_SCREEN_HEIGHT"].flatMap(Double.init) {
+            available = CGFloat(forced)
+        }
+        #endif
+        let titleBarAndMargin: CGFloat = 44
+        let natural = contentHeight - logHeight.wrappedValue + LogPanel.preferredHeight
+        let overflow = max(0, natural + titleBarAndMargin - available)
+        let height = min(LogPanel.preferredHeight, max(LogPanel.minimumHeight, LogPanel.preferredHeight - overflow))
+        if abs(height - logHeight.wrappedValue) > 1 { logHeight.wrappedValue = height }
+    }
+
     #if DEBUG
     /// TUXFLASH_DEBUG_DEMO=1: cycles the drawers and the mode every 2 s, for
     /// screenshots of the animation without clicking.
     private func debugDemo() async {
         if ProcessInfo.processInfo.environment["TUXFLASH_DEBUG_OPEN_GUIDE"] == "1" { openWindow(id: WindowID.guide) }
+        // TUXFLASH_DEBUG_RETINA=1: move the windows to a 2x screen, for README screenshots.
+        if ProcessInfo.processInfo.environment["TUXFLASH_DEBUG_RETINA"] == "1",
+           let screen = NSScreen.screens.max(by: { $0.backingScaleFactor < $1.backingScaleFactor }) {
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            for (index, window) in NSApp.windows.filter(\.isVisible).enumerated() {
+                let offset = CGFloat(index) * 40
+                window.setFrameTopLeftPoint(NSPoint(x: screen.visibleFrame.minX + 60 + offset,
+                                                    y: screen.visibleFrame.maxY - 40 - offset))
+            }
+        }
         guard ProcessInfo.processInfo.environment["TUXFLASH_DEBUG_DEMO"] == "1" else { return }
         let steps: [@MainActor () -> Void] = [
             { state.advancedExpanded.toggle() },
@@ -96,7 +126,7 @@ struct MainView: View {
             .padding(.bottom, rowGap)
 
             CollapsibleSection("Журнал", isExpanded: $state.logExpanded) {
-                LogPanel()
+                LogPanel(listHeight: logHeight.wrappedValue)
             }
             .padding(.bottom, rowGap)
 
@@ -185,6 +215,7 @@ private struct AdvancedOptions: View {
                 }
                 .labelsHidden()
                 .fixedSize()
+                .disabled(state.isRunning)
             }
             .padding(.top, 8)
         }

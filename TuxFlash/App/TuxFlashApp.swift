@@ -7,7 +7,7 @@ struct TuxFlashApp: App {
     @StateObject private var state: AppState
 
     init() {
-        // Before any text is looked up: English unless the user chose otherwise.
+        // Before any text is looked up: the system language unless the user picked one.
         AppLanguage.applyAtLaunch()
         let log = LogStore()
         _log = StateObject(wrappedValue: log)
@@ -44,6 +44,7 @@ private struct AppCommands: Commands {
             Picker(L("Мова"), selection: Binding(get: { languages.choice }, set: { languages.choose($0) })) {
                 ForEach(AppLanguage.allCases) { Text(verbatim: $0.title).tag($0) }
             }
+            .disabled(state.isRunning) // the relaunch it offers cannot happen mid-write
         }
         CommandGroup(after: .toolbar) {
             Button(state.logExpanded ? L("Сховати журнал") : L("Показати журнал")) {

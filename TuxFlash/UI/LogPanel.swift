@@ -5,6 +5,11 @@ import UniformTypeIdentifiers
 /// The «Журнал» drawer of the main window: filter, copy/save/clear and the entries.
 struct LogPanel: View {
     @EnvironmentObject private var log: LogStore
+    /// Height of the entry list; MainView shrinks it on short screens.
+    var listHeight: CGFloat = LogPanel.preferredHeight
+
+    static let preferredHeight: CGFloat = 170
+    static let minimumHeight: CGFloat = 70
 
     enum Filter: String, CaseIterable, Identifiable {
         case events, all, problems
@@ -64,7 +69,7 @@ struct LogPanel: View {
                     if let last = entries.last?.id { proxy.scrollTo(last, anchor: .bottom) }
                 }
             }
-            .frame(height: 170)
+            .frame(height: listHeight)
         }
     }
 

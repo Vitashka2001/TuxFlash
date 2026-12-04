@@ -23,17 +23,39 @@ final class ExclusiveDiskAccess {
         if blocker == nil { log.warning(L("Не вдалося заблокувати автомонтування")) }
 
         do {
+            try checkIdentity(of: disk, log: log)
             onProgress(OperationProgress(phase: L("Відмонтування…"), fraction: nil))
             try await diskUtil.unmountDisk(disk)
 
             onProgress(OperationProgress(phase: L("Очікування авторизації…"), fraction: nil))
             log.info(L("authopen: відкриття %@", disk.rawDevicePath))
             let device = try await AuthorizedDeviceOpener().open(bsdName: disk.bsdName)
+            // The password prompt can stay open for minutes: make sure the name still
+            // means the confirmed stick before a single byte is written.
+            do {
+                try checkIdentity(of: disk, log: log)
+                if let capacity = device.capacity, capacity != disk.sizeBytes {
+                    log.error(L("Відкритий пристрій має інший розмір (%@ замість %@)", capacity, disk.sizeBytes))
+                    throw OperationError.diskChanged
+                }
+            } catch {
+                device.close()
+                throw error
+            }
             device.disableCache()
-            log.info(L("Доступ до %@ отримано", disk.rawDevicePath))
+            log.info(L("Доступ до %@ отримано (блок %@ байт)", disk.rawDevicePath, device.blockSize))
             return ExclusiveDiskAccess(device: device, blocker: blocker)
         } catch {
             blocker?.release()
+            throw error
+        }
+    }
+
+    private static func checkIdentity(of disk: DiskInfo, log: LogStore) throws {
+        do {
+            try DiskIdentity.check(disk)
+        } catch {
+            log.error(L("Під іменем %@ тепер інший пристрій — операцію зупинено, нічого не записано", disk.bsdName))
             throw error
         }
     }

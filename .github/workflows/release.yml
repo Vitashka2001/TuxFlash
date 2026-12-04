@@ -14,9 +14,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Tag matches the version in project.yml
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          PROJECT=$(awk '/MARKETING_VERSION:/ { print $2; exit }' project.yml)
+          if [ "$VERSION" != "$PROJECT" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match MARKETING_VERSION $PROJECT in project.yml"
+            exit 1
+          fi
+          grep -q "^## \[$VERSION\]" CHANGELOG.md || { echo "::error::CHANGELOG.md has no section for $VERSION"; exit 1; }
+
+      - name: Unit tests
+        run: swift test
+
+      - name: Localization coverage
+        run: python3 scripts/check-strings.py
+
       - name: Build app, DMG and ZIP
         run: |
           export VERSION="${GITHUB_REF_NAME#v}"
+          export REQUIRE_UNIVERSAL=1
           ./scripts/make-dmg.sh --rebuild
 
       - name: Release notes from CHANGELOG.md

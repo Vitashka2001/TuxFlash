@@ -28,7 +28,13 @@ rm -rf "$STAGING" "$DMG"
 mkdir -p "$STAGING"
 ditto "$APP" "$STAGING/TuxFlash.app"
 ln -s /Applications "$STAGING/Applications"
-hdiutil create -quiet -volname "TuxFlash $VERSION" -srcfolder "$STAGING" -fs HFS+ -format UDZO -ov "$DMG"
+# hdiutil now and then fails with "Resource busy" (notably on CI runners): retry.
+attempt=1
+until hdiutil create -quiet -volname "TuxFlash $VERSION" -srcfolder "$STAGING" -fs HFS+ -format UDZO -ov "$DMG"; do
+    [ "$attempt" -ge 5 ] && { echo "error: hdiutil create failed $attempt times" >&2; exit 1; }
+    attempt=$((attempt + 1))
+    sleep 3
+done
 rm -rf "$STAGING"
 
 if [ "$SIGN_IDENTITY" != "-" ]; then

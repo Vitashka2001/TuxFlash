@@ -11,6 +11,8 @@ struct DiskInfo: Identifiable, Hashable {
     let isRemovable: Bool
     /// Bus protocol as reported by DiskArbitration, e.g. `USB`, `Secure Digital`.
     let busProtocol: String
+    /// IORegistry ID of the medium (see `DiskIdentity`); 0 when unknown.
+    var mediaID: UInt64 = 0
 
     var id: String { bsdName }
 
@@ -44,12 +46,14 @@ struct DiskInfo: Identifiable, Hashable {
         return name
     }
 
-    /// Whether `other` looks like the same physical device (guards against a
-    /// different stick re-using the BSD name between selection and start).
+    /// Whether `other` is the same physical medium (guards against a different
+    /// stick re-using the BSD name between selection and start — even an
+    /// identical one, thanks to the registry ID).
     func isSameDevice(as other: DiskInfo) -> Bool {
         bsdName == other.bsdName
             && sizeBytes == other.sizeBytes
             && vendor == other.vendor
             && model == other.model
+            && (mediaID == 0 || other.mediaID == 0 || mediaID == other.mediaID)
     }
 }

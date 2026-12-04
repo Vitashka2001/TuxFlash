@@ -53,8 +53,15 @@ final class FormatJob {
         if cancel.isCancelled { throw OperationError.cancelled }
 
         onProgress(OperationProgress(phase: L("Форматування…"), fraction: nil))
-        try await diskUtil.eraseDisk(disk, fileSystem: fileSystem, label: label, scheme: scheme) { [onProgress] line in
-            onProgress(OperationProgress(phase: L("Форматування…"), fraction: nil, detail: line))
+        do {
+            try DiskIdentity.check(disk)
+            try await diskUtil.eraseDisk(disk, fileSystem: fileSystem, label: label, scheme: scheme) { [onProgress] line in
+                onProgress(OperationProgress(phase: L("Форматування…"), fraction: nil, detail: line))
+            }
+        } catch OperationError.authorizationCancelled where !wipe.isEmpty {
+            // The stick is already wiped: dismissing the administrator prompt must not
+            // end silently — say the stick needs formatting.
+            throw OperationError.cancelled
         }
         log.info(L("Відформатовано %@: %@, %@, мітка «%@»", disk.bsdName, fileSystem.title, scheme.title, label))
     }
@@ -73,5 +80,6 @@ final class FormatJob {
             try DiskWiper.zero(fd: fd, ranges: ranges, cancel: cancel, progress: throttle.update)
             if fsync(fd) != 0 { throw OperationError.io(.write, offset: 0, errno: errno) }
         }.value
+        access.device.synchronizeCache()
     }
 }

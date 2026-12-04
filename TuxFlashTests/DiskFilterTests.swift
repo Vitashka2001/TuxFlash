@@ -144,6 +144,18 @@ final class DiskFilterTests: XCTestCase {
         XCTAssertEqual(info.displayName, "SanDisk 3.2Gen1 (disk5) — 57,3 ГБ")
     }
 
+    func testSameDeviceNeedsTheSameMedium() {
+        var a = DiskInfo(bsdName: "disk4", vendor: "SanDisk", model: "Ultra", sizeBytes: 32_000_000_000,
+                         isWritable: true, isRemovable: true, busProtocol: "USB")
+        var b = a
+        XCTAssertTrue(a.isSameDevice(as: b), "medium unknown on both sides: name, model and size decide")
+        a.mediaID = 100
+        b.mediaID = 100
+        XCTAssertTrue(a.isSameDevice(as: b))
+        b.mediaID = 200 // an identical stick that took the same BSD name
+        XCTAssertFalse(a.isSameDevice(as: b))
+    }
+
     func testWholeDiskNameParsing() {
         XCTAssertEqual(SystemDisk.wholeDiskName(of: "disk3s1s1"), "disk3")
         XCTAssertEqual(SystemDisk.wholeDiskName(of: "disk12"), "disk12")
