@@ -13,6 +13,8 @@ struct PartitionInfo: Equatable {
     let volumeType: String?
     /// Partition type: a GPT GUID or an MBR name such as `Linux`, `DOS_FAT_32`.
     let content: String?
+    /// The partition's own name: a GPT label such as `ISO9660` (written by Linux image tools).
+    var mediaName: String? = nil
     let mountPath: URL?
 
     /// Partition number for ordering (`disk4s2` → 2; the whole disk → 0).
@@ -46,12 +48,15 @@ struct PartitionInfo: Equatable {
         default: break
         }
         if isEFI { return "EFI" }
+        // Hybrid ISOs: the image partition carries no file system macOS can read, but its GPT name says what it is.
+        if let name = mediaName?.uppercased().replacingOccurrences(of: " ", with: ""), name.contains("ISO9660") {
+            return "ISO 9660"
+        }
         switch content?.uppercased() {
         case "LINUX", "0FC63DAF-8483-4772-8E79-3D69D8477DE4": return "Linux"
         case "LINUX_SWAP", "0657FD6D-A4AB-43C4-84E5-0933C84B4F4F": return L("Linux (підкачка)")
         case "APPLE_APFS", "7C3457EF-0000-11AA-AA11-00306543ECAC": return "APFS"
         case "APPLE_HFS", "48465300-0000-11AA-AA11-00306543ECAC": return "Mac OS Extended"
-        case "WINDOWS_NTFS", "MICROSOFT BASIC DATA", "EBD0A0A2-B9E5-4433-87C0-68B6B72699C7": return "Windows"
         default: return L("невідомий формат")
         }
     }

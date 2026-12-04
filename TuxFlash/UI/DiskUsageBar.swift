@@ -106,8 +106,16 @@ struct DiskUsageBar: View {
         return items
     }
 
+    /// With the volume name on the right when it fits whole; without it otherwise.
     private var legend: some View {
-        HStack(spacing: 12) {
+        ViewThatFits(in: .horizontal) {
+            legendRow(showsVolume: true)
+            legendRow(showsVolume: false)
+        }
+    }
+
+    private func legendRow(showsVolume: Bool) -> some View {
+        HStack(spacing: 10) {
             ForEach(legendItems) { item in
                 HStack(spacing: 5) {
                     Circle()
@@ -120,13 +128,14 @@ struct DiskUsageBar: View {
                 }
                 .help(item.help)
             }
-            if let main = usage.mainSegment {
+            if showsVolume, let main = usage.mainSegment {
                 Spacer(minLength: 8)
                 Text(main.shortTitle)
                     .foregroundStyle(.tertiary)
-                    .truncationMode(.middle)
+                    .fixedSize()
                     .help(main.title)
-                    .layoutPriority(-1)
+            } else {
+                Spacer(minLength: 0)
             }
         }
         .font(.caption)

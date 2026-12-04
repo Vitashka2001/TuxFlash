@@ -82,5 +82,10 @@ final class DiskUsageTests: XCTestCase {
         XCTAssertEqual(partition("disk4s1", 1, content: "0FC63DAF-8483-4772-8E79-3D69D8477DE4").formatName, "Linux")
         XCTAssertEqual(partition("disk4s1", 1, content: "Linux").formatName, "Linux")
         XCTAssertEqual(partition("disk4s1", 1, content: "C12A7328-F81F-11D2-BA4B-00A0C93EC93B").formatName, "EFI")
+        // A written Ubuntu image: "Microsoft Basic Data" type, no readable file system, GPT name "ISO9660".
+        var iso = partition("disk4s1", 1, content: "EBD0A0A2-B9E5-4433-87C0-68B6B72699C7")
+        iso.mediaName = "ISO9660"
+        XCTAssertEqual(iso.formatName, "ISO 9660")
+        XCTAssertNotEqual(partition("disk4s1", 1, content: "EBD0A0A2-B9E5-4433-87C0-68B6B72699C7").formatName, "Windows")
     }
 }

@@ -226,6 +226,7 @@ final class DiskMonitor {
                 volumeKind: kind,
                 volumeType: raw[kDADiskDescriptionVolumeTypeKey as String] as? String,
                 content: raw[kDADiskDescriptionMediaContentKey as String] as? String,
+                mediaName: raw[kDADiskDescriptionMediaNameKey as String] as? String,
                 mountPath: raw[kDADiskDescriptionVolumePathKey as String] as? URL
             )
         }
