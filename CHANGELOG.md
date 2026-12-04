@@ -15,8 +15,12 @@ First public release.
   unallocated space; updates live as the stick is mounted, unmounted or filled.
 - **Restore stick**: one click back to FAT32 / MBR / “USB” after a Linux image.
 - Safety: only external disks listed, system disks detected through IOKit, disks over 256 GB hidden by default,
-  confirmation with device name and size, re-check of the device right before writing, automatic mounting
-  blocked while writing, the Mac kept awake.
+  confirmation with device name and size, re-check of the device right before writing and again after the
+  password prompt (IORegistry ID and size, so a disk that took the same name is never written), the image
+  opened and size-checked before the stick is touched, an image lying on the target stick refused,
+  automatic mounting blocked while writing, the Mac kept awake.
+- The stick's own write cache is flushed before verifying and before “can be unplugged” is shown;
+  4K-sector devices are written in whole 4096-byte blocks.
 - Raw disk access through the system `authopen` prompt — no helper tool, no `sudo`.
 - Log drawer with filters, copy and save; built-in guide (Linux and Windows images, formatting, troubleshooting).
 - English and Ukrainian interface following the system language (English unless macOS is in Ukrainian),

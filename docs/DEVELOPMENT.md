@@ -61,7 +61,8 @@ CI (`.github/workflows/ci.yml`) runs the build, the tests and the string check o
 2. `xcodegen generate`, commit.
 3. Tag and push: `git tag v0.2.0 && git push origin v0.2.0`.
 
-`.github/workflows/release.yml` then builds the universal app, the `.dmg`, the `.zip` and `SHA256SUMS.txt`
+`.github/workflows/release.yml` checks that the tag matches `MARKETING_VERSION` and that the changelog has a
+section for it, runs the tests and the string check, then builds the universal app (`REQUIRE_UNIVERSAL=1`), the `.dmg`, the `.zip` and `SHA256SUMS.txt`
 and publishes them as a GitHub release with the changelog section as release notes.
 
 ## Project layout
@@ -118,6 +119,8 @@ Debug builds only (`.build/debug/TuxFlash`), set as environment variables:
 | `TUXFLASH_DEBUG_DEMO=1` | toggle drawers, mode and the guide sidebar every 2 s (animation captures) |
 | `TUXFLASH_DEBUG_DUMP_MENU=1` | print the app menu to stderr |
 | `TUXFLASH_DEBUG_DISK_IMAGES=1` | list attached disk images (`hdiutil attach`) as USB sticks |
+| `TUXFLASH_DEBUG_RETINA=1` | move the windows to a 2x screen (README screenshots) |
+| `TUXFLASH_DEBUG_SCREEN_HEIGHT=700` | pretend the screen is that tall (the log list shrinks to fit) |
 
 For a one-off language: `.build/debug/TuxFlash -AppleLanguages '(uk)'`.
 

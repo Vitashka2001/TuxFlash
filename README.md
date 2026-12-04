@@ -5,8 +5,16 @@
 <h1 align="center">TuxFlash</h1>
 
 <p align="center">
+  <a href="https://github.com/Vitashka2001/TuxFlash/releases/latest"><img src="https://img.shields.io/github/v/release/Vitashka2001/TuxFlash?label=release" alt="Latest release"></a>
+  <a href="https://github.com/Vitashka2001/TuxFlash/actions/workflows/ci.yml"><img src="https://github.com/Vitashka2001/TuxFlash/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/macOS-13%2B-blue" alt="macOS 13+">
+  <img src="https://img.shields.io/badge/Apple%20silicon%20%2B%20Intel-universal-lightgrey" alt="Universal">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
+</p>
+
+<p align="center">
   A small native macOS app that makes bootable Linux USB sticks and formats drives.<br>
-  <a href="#installation">Install</a> · <a href="#usage">Usage</a> · <a href="docs/DEVELOPMENT.md">Development</a> · <a href="README.uk.md">Українською</a>
+  <a href="#installation">Install</a> · <a href="#usage">Usage</a> · <a href="#faq">FAQ</a> · <a href="docs/DEVELOPMENT.md">Development</a> · <a href="README.uk.md">Українською</a>
 </p>
 
 <p align="center">
@@ -26,9 +34,11 @@
   partitions macOS cannot open (a Linux image, for example).
 - **Restore stick** — one click turns a stick that held a Linux image back into a normal FAT32 drive.
 - **Safe by design** — only external disks are listed (never the system disk), disks over 256 GB are hidden by
-  default, every erase is confirmed by name and size, and the stick is re-checked right before writing.
+  default, every erase is confirmed by name and size, and after the password prompt TuxFlash checks that
+  the opened disk is still the very stick you confirmed — not another disk that took its name.
 - **No helper, no `sudo`** — raw disk access goes through macOS's own `authopen` password prompt;
-  TuxFlash never sees your password.
+  TuxFlash never sees your password. (If `diskutil` ever refuses to format without administrator rights,
+  macOS's standard administrator prompt is shown for that one command.)
 - **Native and small** — Swift/SwiftUI, universal (Apple silicon + Intel), no third-party dependencies,
   English and Ukrainian interface, built-in guide.
 
@@ -124,12 +134,42 @@ Use Microsoft's Media Creation Tool on a Windows PC, or follow the manual steps 
   in aligned 4 MiB blocks with the cache disabled, hashed on the fly and optionally read back.
 - Formatting uses `diskutil eraseDisk`.
 
+## Privacy
+
+TuxFlash makes **no network connections**: no telemetry, no update checks, no downloads. The log stays
+on your Mac until you copy or save it yourself.
+
+## FAQ
+
+**After writing, macOS says the disk “is not readable”.**
+That is normal for a Linux stick — macOS does not understand its file systems. Click **Ignore** or
+**Eject**. TuxFlash itself keeps the fresh stick unmounted, so the message usually appears only when the
+stick is plugged in again later.
+
+**Why does macOS ask for my password?**
+Writing to a whole disk needs administrator rights. The prompt comes from macOS (`authopen`); TuxFlash
+receives an open disk handle, never the password.
+
+**My stick is not in the list.**
+Only external disks are shown. Disks larger than 256 GB (as the list counts them — about 275 GB on the
+package) are hidden unless **Advanced options → Show large disks** is on, and the disk with the running
+macOS is never shown.
+
+**Can it write `.img.xz`, `.zip` or `.dmg` files?**
+Not yet — decompress the image first (double-click in Finder, or `xz -d image.img.xz`).
+
+**Can I make the stick usable for files again?**
+Yes: switch **Action** to **Format** and click **Restore stick**, or pick a file system and click
+**Start**. The built-in guide (**Guide → Formatting**) has recipes for common cases.
+
+**Is it safe to unplug the stick when it says “Done”?**
+Yes. All data is flushed to the stick and nothing of it is mounted. The stick stays in the list so you can
+format or rewrite it right away; the message disappears when you unplug it.
+
 ## Contributing
 
-Bug reports and pull requests are welcome. Please attach the log (Log drawer → **Everything** → copy)
-to bug reports. Before a pull request run `swift build`, `swift test` and
-`python3 scripts/check-strings.py`, and go through the relevant parts of the
-[manual test plan](docs/TESTING.md).
+Bug reports, ideas and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+Security problems: please report them privately, see [SECURITY.md](SECURITY.md).
 
 ## License
 

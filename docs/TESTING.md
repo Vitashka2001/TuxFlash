@@ -26,6 +26,10 @@ For each of: Ubuntu Desktop, Debian netinst, Fedora Workstation, Linux Mint, Arc
 - [ ] Drop another file (`.txt`, `.img.xz`) → “Only .iso and .img images are supported”.
 - [ ] Windows ISO → red “Windows images are not supported”, **Start** is disabled.
 - [ ] Wrong SHA-256 → “does not match”; **Start** asks “Write it anyway?”.
+- [ ] An image that lies on the selected stick itself → **Start** is disabled, “The image is on this very stick”.
+- [ ] Pull the stick while the password prompt is open, plug in another one, enter the password → the log says
+      the device changed, nothing is written to the new stick.
+- [ ] **Cancel** during “Verifying…” → “The image is written but the check was cancelled”.
 
 ## Formatting
 - [ ] FAT32 / MBR, label `TEST` → readable on macOS and Windows.
@@ -41,6 +45,7 @@ For each of: Ubuntu Desktop, Debian netinst, Fedora Workstation, Linux Mint, Arc
 - [ ] Close the window / ⌘Q while writing → “An operation is still running” dialog.
 - [ ] The Mac does not sleep during a long write (Activity Monitor → “Preventing Sleep”: TuxFlash).
 - [ ] An error message stays until a stick is plugged in or out, or the device/action changes.
+- [ ] Press ⏏ and immediately Return → nothing starts while the eject is running.
 
 ## Interface
 - [ ] **Advanced options** and **Log** open and close smoothly: the window grows/shrinks from its top edge,
