@@ -84,7 +84,8 @@ Apps you build yourself open without this step.
 2. Keep **Write image**, drop an `.iso` / `.img` onto the window (or click **Choose…**).
 3. Optionally paste the image's SHA-256.
 4. Click **Start**, check the device name in the confirmation and enter your Mac password when asked.
-5. Wait for **Done** — the stick is ejected and can be unplugged.
+5. Wait for **Done** — the stick is unmounted and can be unplugged. It stays in the list, and the image
+   field is cleared for the next job.
 
 To format, switch **Action** to **Format**. The **Guide** button (⌘?) explains every control,
 booting from the stick (boot menu keys, Secure Boot, Intel Macs), formatting recipes and troubleshooting.
@@ -93,8 +94,9 @@ booting from the stick (boot menu keys, Secure Boot, Intel Macs), formatting rec
   <img src="docs/images/guide-light.png" width="520" alt="Built-in guide">
 </p>
 
-**Language.** TuxFlash starts in English. Switch to Ukrainian (or the system language) in
-**TuxFlash → Language** in the menu bar or in **Advanced options**; the app relaunches in the new language.
+**Language.** TuxFlash follows the macOS language: Ukrainian on a Ukrainian system, English otherwise.
+Pick a language explicitly in **TuxFlash → Language** in the menu bar or in **Advanced options**; the app
+relaunches in the new language.
 
 **Log.** The **Log** drawer (⌘L) shows every step, including the exact `diskutil` commands with the
 **Everything** filter. It can be copied or saved when reporting a problem.

@@ -13,6 +13,8 @@ final class WriteJob {
 
     /// SHA-256 of the image, computed while writing.
     private(set) var imageSHA256: String?
+    /// Keeps the freshly written partitions from being mounted (see the end of `run`).
+    private(set) var mountBlock: MountBlocker?
 
     init(disk: DiskInfo, image: URL, imageSize: Int64, verify: Bool, log: LogStore, cancel: CancelToken,
          onProgress: @escaping @MainActor (OperationProgress) -> Void) {
@@ -65,10 +67,12 @@ final class WriteJob {
             log.info(L("Перевірку після запису вимкнено"))
         }
 
-        // Eject while mounts are still blocked, so Finder does not grab the fresh partitions.
+        // Closing the device makes macOS re-read the new partition table. The stick is
+        // not ejected — it stays in the list, ready for the next job — but its fresh
+        // partitions must not be mounted, so the mount block outlives the job: AppState
+        // holds it until the stick is pulled out or another operation starts. All data is
+        // already on the stick (fsync), and nothing is mounted, so it is safe to unplug.
         access.closeDevice()
-        onProgress(OperationProgress(phase: L("Вилучення флешки…"), fraction: 1))
-        await diskUtil.eject(disk)
-        access.releaseMounts()
+        mountBlock = access.takeMountBlock()
     }
 }

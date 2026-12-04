@@ -17,8 +17,11 @@ First public release.
   blocked while writing, the Mac kept awake.
 - Raw disk access through the system `authopen` prompt — no helper tool, no `sudo`.
 - Log drawer with filters, copy and save; built-in guide (Linux and Windows images, formatting, troubleshooting).
-- English and Ukrainian interface (English by default), switchable in the app menu and in Advanced options.
+- English and Ukrainian interface following the system language (English unless macOS is in Ukrainian),
+  switchable in the app menu and in Advanced options.
 - Status messages that clear themselves; “can be unplugged” disappears when the stick is actually pulled out.
+- After writing, the stick is left unmounted but stays in the list (ready to format or rewrite right away),
+  and the image field is cleared for the next job.
 - Drag & drop, system notifications, light and dark appearance, universal binary (Apple silicon + Intel).
 
 [0.1.0]: https://github.com/Vitashka2001/TuxFlash/releases/tag/v0.1.0

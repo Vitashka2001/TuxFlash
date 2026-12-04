@@ -5,7 +5,7 @@ import Foundation
 @MainActor
 final class ExclusiveDiskAccess {
     let device: RawDevice
-    private let blocker: MountBlocker?
+    private var blocker: MountBlocker?
 
     private init(device: RawDevice, blocker: MountBlocker?) {
         self.device = device
@@ -42,6 +42,13 @@ final class ExclusiveDiskAccess {
     func closeDevice() { device.close() }
 
     func releaseMounts() { blocker?.release() }
+
+    /// Hands the mount block over to the caller, who keeps it as long as the stick
+    /// should stay unmounted; `finish()` then no longer releases it.
+    func takeMountBlock() -> MountBlocker? {
+        defer { blocker = nil }
+        return blocker
+    }
 
     /// Closes everything; safe to call more than once.
     func finish() {

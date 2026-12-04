@@ -15,8 +15,10 @@ func L(_ key: String, _ args: Any...) -> String {
     return String(format: format, arguments: args.map { String(describing: $0) as NSString })
 }
 
-/// Interface language. English unless the user picks another one (in «Додаткові
-/// опції» or the app menu → Language). macOS takes the localization from
+/// Interface language. By default it follows macOS: Ukrainian when it comes before
+/// English in the system's preferred languages, English otherwise (English is the
+/// development region, so any other language falls back to it). The user can pin one in
+/// «Додаткові опції» or the app menu → Language. macOS takes the localization from
 /// `AppleLanguages` in the app's own defaults domain, so the choice is written there
 /// at launch, before any text is looked up, and a change takes effect after a relaunch.
 enum AppLanguage: String, CaseIterable, Identifiable {
@@ -36,18 +38,12 @@ enum AppLanguage: String, CaseIterable, Identifiable {
     private static let choiceKey = "interfaceLanguage"
     private static let appleLanguagesKey = "AppleLanguages"
 
-    private static var domainName: String {
-        Bundle.main.bundleIdentifier ?? ProcessInfo.processInfo.processName
-    }
-
-    /// The stored choice; English by default.
+    /// The stored choice; the system language by default.
     static var current: AppLanguage {
-        if let raw = UserDefaults.standard.string(forKey: choiceKey), let choice = AppLanguage(rawValue: raw) {
-            return choice
+        guard let raw = UserDefaults.standard.string(forKey: choiceKey), let choice = AppLanguage(rawValue: raw) else {
+            return .system
         }
-        // Picked before this setting existed: an `AppleLanguages` override in the app's domain.
-        let languages = UserDefaults.standard.persistentDomain(forName: domainName)?[appleLanguagesKey] as? [String]
-        return languages?.first?.hasPrefix("uk") == true ? .ukrainian : .english
+        return choice
     }
 
     /// First thing at launch: makes macOS pick the localization of the stored choice.

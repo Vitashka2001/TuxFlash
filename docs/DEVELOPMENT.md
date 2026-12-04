@@ -100,8 +100,9 @@ The Ukrainian texts are the keys; the English translation is in
 - `python3 scripts/check-strings.py` fails on untranslated or non-localized strings
   (`--list` prints all keys).
 
-The app starts in English; the choice (English / Ukrainian / system) is stored by `AppLanguage` and applied
-through `AppleLanguages` in the app's own defaults domain at launch.
+By default the app follows the system: Ukrainian when it comes before English in the preferred languages,
+English otherwise (the development region). An explicit choice (English / Ukrainian / system) is stored by
+`AppLanguage` and applied through `AppleLanguages` in the app's own defaults domain at launch.
 
 ## Debug switches
 

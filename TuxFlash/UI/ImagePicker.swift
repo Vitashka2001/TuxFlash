@@ -64,6 +64,7 @@ struct ImagePicker: View {
                 }
             }
         }
+        .animation(LayoutAnimation.swiftUI, value: state.image)
         .fileImporter(isPresented: importing.projectedValue, allowedContentTypes: Self.allowedTypes) { result in
             if case .success(let url) = result {
                 state.selectImage(at: url)

@@ -15,8 +15,10 @@ if something is wrong, copy the log (filter **Everything**) into the issue.
 For each of: Ubuntu Desktop, Debian netinst, Fedora Workstation, Linux Mint, Arch.
 - [ ] Type “hybrid ISO (…)”, the volume label is shown.
 - [ ] SHA-256 from the distribution's site → **Compute** → “SHA-256 matches”.
-- [ ] Write with verification → “Done — the image was written, verified…”, a system notification, the stick is ejected;
-      the message disappears when the stick is unplugged.
+- [ ] Write with verification → “Done — the image was written, verified…”, a system notification; the stick stays
+      in the list, nothing of it is mounted (no Finder volume, no “not readable” dialog), the image field is
+      cleared; the message disappears when the stick is unplugged.
+- [ ] Right after writing, **Format** the same stick without re-plugging → works, the new volume mounts in Finder.
 - [ ] Boots on a UEFI PC; on legacy BIOS (if available).
 - [ ] Drop an `.iso` onto the window → the image is chosen, mode “Write image”.
 - [ ] Drop another file (`.txt`, `.img.xz`) → “Only .iso and .img images are supported”.
@@ -45,6 +47,7 @@ For each of: Ubuntu Desktop, Debian netinst, Fedora Workstation, Linux Mint, Arc
 - [ ] Partition scheme / file system toggles slide smoothly and show the arrow cursor.
 - [ ] The first click on a button works while the guide window is in front, and while a text field has focus.
 - [ ] The guide (⌘?) opens; its sidebar slides in and out (⌃⌘S); every topic reads well.
-- [ ] First launch is in English. **TuxFlash → Language → Українська** (and the picker in **Advanced options**)
-      offers a relaunch and the app comes back in Ukrainian; **System default** follows the system language.
+- [ ] First launch follows the system: Ukrainian on a Ukrainian macOS, English on any other.
+      **TuxFlash → Language → English / Українська** (and the picker in **Advanced options**) offers a relaunch
+      and the app comes back in that language; **System default** returns to the system language.
 - [ ] Light and dark appearance.

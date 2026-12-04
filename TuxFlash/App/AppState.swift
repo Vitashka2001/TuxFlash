@@ -78,8 +78,14 @@ final class AppState: ObservableObject {
     private var resultSetAt = Date.distantPast
     /// Watches the USB device of the stick the last operation (or eject) touched.
     private var unplugWatcher: UnplugWatcher?
-    /// The stick was ejected and the message says it can be pulled out.
+    /// The stick was ejected (or left unmounted after writing) and the message says it can be pulled out.
     private var awaitingUnplug = false
+    /// After writing, the stick stays connected but its new partitions must not be
+    /// mounted: this block is held until the stick is pulled out, another operation
+    /// or an eject starts, or a couple of minutes pass (macOS mounts a disk only when
+    /// it appears, so releasing it later does not mount anything).
+    private var heldMountBlock: MountBlocker?
+    private var heldMountBlockExpiry: Task<Void, Never>?
 
     /// For the app delegate's quit confirmation.
     static weak var current: AppState?
@@ -210,6 +216,7 @@ final class AppState: ObservableObject {
     func ejectSelectedDisk() {
         guard !isRunning, !isEjecting, let disk = selectedDisk else { return }
         isEjecting = true
+        releaseHeldMountBlock()
         result = nil
         watchUnplug(of: disk)
         Task {
@@ -263,17 +270,20 @@ final class AppState: ObservableObject {
             }
             let expected = Hashing.normalizeSHA256(expectedSHA256)
             let verify = verifyAfterWrite
-            runOperation(title: L("Запис образу"), details: details, ejectsAtEnd: true) { disk, token, report in
+            runOperation(title: L("Запис образу"), details: details, awaitsUnplug: true) { disk, token, report in
                 let job = WriteJob(disk: disk, image: image.url, imageSize: image.sizeBytes, verify: verify,
                                    log: self.log, cancel: token, onProgress: report)
                 return { [weak self] in
                     try await job.run()
+                    self?.holdMountBlock(job.mountBlock)
                     guard let hash = job.imageSHA256 else { return nil }
                     if self?.image?.url == image.url { self?.computedSHA256 = hash }
                     if let expected, expected != hash {
                         return OperationResult(kind: .failure, message: L("Записано, але SHA-256 образу не збігається з указаним — образ, ймовірно, пошкоджений"))
                     }
                     let checked = verify ? L(", перевірку пройдено") : ""
+                    // Ready for the next job: a new image, possibly for another stick.
+                    if self?.image?.url == image.url { self?.clearImage() }
                     return OperationResult(kind: .success, message: L("Готово — образ записано%@. Флешку можна виймати", checked))
                 }
             }
@@ -358,7 +368,7 @@ final class AppState: ObservableObject {
     private func runOperation(
         title: String,
         details: String,
-        ejectsAtEnd: Bool = false,
+        awaitsUnplug: Bool = false,
         makeJob: (DiskInfo, CancelToken, @escaping @MainActor (OperationProgress) -> Void) -> () async throws -> OperationResult?
     ) {
         guard let disk = verifiedSelection() else { return }
@@ -379,7 +389,7 @@ final class AppState: ObservableObject {
         operation = Task { [weak self] in
             do {
                 if let outcome = try await work() {
-                    if ejectsAtEnd, outcome.kind == .success, let self {
+                    if awaitsUnplug, outcome.kind == .success, let self {
                         self.awaitingUnplug = self.unplugWatcher != nil
                     }
                     self?.finish(outcome.kind, outcome.message)
@@ -419,6 +429,7 @@ final class AppState: ObservableObject {
 
     private func begin(title: String, subject: String, token: CancelToken, notify: Bool = false) {
         awaitingUnplug = false
+        releaseHeldMountBlock()
         log.info("\(title): \(subject)")
         notifyOnFinish = notify
         if notify { Notifier.shared.prepare() }
@@ -505,10 +516,35 @@ final class AppState: ObservableObject {
         }
     }
 
+    private func clearImage() {
+        image = nil
+        expectedSHA256 = ""
+        computedSHA256 = nil
+    }
+
+    private func holdMountBlock(_ block: MountBlocker?) {
+        releaseHeldMountBlock()
+        guard let block else { return }
+        heldMountBlock = block
+        heldMountBlockExpiry = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 120 * 1_000_000_000)
+            guard !Task.isCancelled else { return }
+            self?.releaseHeldMountBlock()
+        }
+    }
+
+    private func releaseHeldMountBlock() {
+        heldMountBlockExpiry?.cancel()
+        heldMountBlockExpiry = nil
+        heldMountBlock?.release()
+        heldMountBlock = nil
+    }
+
     private func watchUnplug(of disk: DiskInfo) {
         unplugWatcher = UnplugWatcher(bsdName: disk.bsdName) { [weak self] in
             guard let self else { return }
             self.unplugWatcher = nil
+            self.releaseHeldMountBlock()
             self.log.info(L("Флешку від'єднано від комп'ютера"))
             if !self.isRunning { self.result = nil }
         }
