@@ -9,6 +9,8 @@ if something is wrong, copy the log (filter **Everything**) into the issue.
 - [ ] The internal disk, mounted `.dmg` images and the system disk are never listed.
 - [ ] A disk over 256 GiB is listed only with **Show large disks**.
 - [ ] A write-protected SD card → “[read-only]”, **Start** is disabled.
+- [ ] The usage bar under the list matches Finder's used / free numbers; copying a file to the stick updates
+      it within a few seconds; a stick with a Linux image shows a grey “Not mounted” part; hovering a part names it.
 - [ ] ⏏ → “The stick was ejected — it can be unplugged”; the message disappears as soon as the stick is pulled out.
 
 ## Writing an image

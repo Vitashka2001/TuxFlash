@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import UniformTypeIdentifiers
 
@@ -20,8 +21,15 @@ final class AppState: ObservableObject {
     // MARK: Device
     @Published private(set) var visibleDisks: [DiskInfo] = []
     @Published var selectedDiskID: String? {
-        didSet { if selectedDiskID != oldValue && !isAdjustingSelection { result = nil } }
+        didSet {
+            if selectedDiskID != oldValue && !isAdjustingSelection { result = nil }
+            if selectedDiskID != oldValue { refreshUsage() }
+        }
     }
+    /// Used / free space of the selected stick, for the bar under the device list.
+    @Published private(set) var selectedDiskUsage: DiskUsage?
+    /// Free space changes without any DiskArbitration event (files copied in Finder).
+    private var usageTimer: Timer?
     /// Programmatic selection changes (stick pulled, auto-select) keep the last result visible.
     private var isAdjustingSelection = false
     @Published var showLargeDisks = false {
@@ -105,8 +113,19 @@ final class AppState: ObservableObject {
             self.allDisks = disks
             self.refreshVisibleDisks()
             if !arrived.isEmpty { self.diskArrived() }
+            self.refreshUsage()
         }
+        monitor.onPartitionsChange = { [weak self] in self?.refreshUsage() }
         monitor.start()
+        usageTimer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, NSApp.isActive, self.selectedDiskUsage?.hasMountedVolume == true else { return }
+                self.refreshUsage()
+            }
+        }
+        NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshUsage() }
+        }
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
         log.info(L("TuxFlash %@ запущено, macOS %@", version, ProcessInfo.processInfo.operatingSystemVersionString))
         Self.current = self
@@ -558,6 +577,14 @@ final class AppState: ObservableObject {
     }
 
     // MARK: Private
+
+    private func refreshUsage() {
+        var usage: DiskUsage?
+        if let disk = selectedDisk {
+            usage = DiskUsage.make(diskSize: disk.sizeBytes, partitions: monitor.partitions(of: disk.bsdName), space: VolumeSpace.of)
+        }
+        if usage != selectedDiskUsage { selectedDiskUsage = usage }
+    }
 
     private func refreshVisibleDisks() {
         visibleDisks = DiskFilter.visible(allDisks, showLargeDisks: showLargeDisks)

@@ -11,6 +11,8 @@ First public release.
   writing, comparison with a pasted checksum (also a whole `SHA256SUMS` line) and optional read-back verification.
 - Image inspection: hybrid ISO / plain ISO / raw image detection, volume label, Windows installer images refused.
 - Format as FAT32 or exFAT with MBR or GPT and a volume label; quick or full (zero-fill) format.
+- Usage bar under the device list: used / free space of mounted volumes, partitions macOS does not mount,
+  unallocated space; updates live as the stick is mounted, unmounted or filled.
 - **Restore stick**: one click back to FAT32 / MBR / “USB” after a Linux image.
 - Safety: only external disks listed, system disks detected through IOKit, disks over 256 GB hidden by default,
   confirmation with device name and size, re-check of the device right before writing, automatic mounting

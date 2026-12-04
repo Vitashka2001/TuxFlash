@@ -225,3 +225,19 @@
 "diskutil потребує прав адміністратора — повтор через системний запит пароля" = "diskutil needs administrator rights — retrying via the system password prompt";
 "osascript: %@ (з правами адміністратора)" = "osascript: %@ (with administrator privileges)";
 "diskutil завершився з кодом %@" = "diskutil exited with code %@";
+
+/* Disk usage bar */
+"Linux (підкачка)" = "Linux (swap)";
+"невідомий формат" = "unknown format";
+"змонтовано" = "mounted";
+"не змонтовано" = "not mounted";
+"Не розмічено %@" = "Unallocated %@";
+"Не розмічено: %@" = "Unallocated: %@";
+"Місце поза розділами — щоб ним користуватися, відформатуйте флешку" = "Space outside any partition — format the stick to use it";
+"Зайнятість флешки" = "Stick usage";
+"Зайнято %@" = "Used %@";
+"Зайнято файлами на змонтованих томах" = "Taken by files on the mounted volumes";
+"Вільно %@" = "Free %@";
+"Вільне місце на змонтованих томах" = "Free space on the mounted volumes";
+"Не змонтовано %@" = "Not mounted %@";
+"Розділи, які macOS не відкриває (Linux, образ ISO, службові):" = "Partitions macOS does not open (Linux, ISO image, system):";

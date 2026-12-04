@@ -39,6 +39,12 @@ struct DevicePicker: View {
                     .foregroundStyle(disk.isWritable ? Color.secondary : Color.orange)
                     .lineLimit(1)
                     .help(L("%@ байт; у списку — у двійкових ГБ (по 1024³ байт)", disk.sizeBytes.formatted(.number)))
+                if let usage = state.selectedDiskUsage {
+                    DiskUsageBar(usage: usage)
+                        .padding(.top, 4)
+                        .padding(.trailing, 28) // line up with the device list, not the ⏏ button
+                        .opacity(state.isRunning ? 0.5 : 1)
+                }
             }
         }
     }

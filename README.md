@@ -22,6 +22,8 @@
 - **Verify** — SHA-256 is calculated while writing; paste the sum from the distribution's site (even a whole
   `SHA256SUMS` line) and TuxFlash compares it. Optionally reads the stick back to check every byte.
 - **Format** — FAT32 or exFAT, MBR or GPT, with a volume label; quick or full (zero-fill) format.
+- **See what is on the stick** — a usage bar under the device list shows used and free space, and the
+  partitions macOS cannot open (a Linux image, for example).
 - **Restore stick** — one click turns a stick that held a Linux image back into a normal FAT32 drive.
 - **Safe by design** — only external disks are listed (never the system disk), disks over 256 GB are hidden by
   default, every erase is confirmed by name and size, and the stick is re-checked right before writing.

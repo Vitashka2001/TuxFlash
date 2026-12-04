@@ -14,6 +14,7 @@
 		22C5219D4F239EB561CD30A0 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20EF06B567F5328098D0205B /* Components.swift */; };
 		2ACFEF4F248207B75DB63B09 /* DiskMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88DEC50BF974B2BC2B81224E /* DiskMonitor.swift */; };
 		2E60B827C9F7B67B47FA8A54 /* TuxFlashApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBA8EDF2AE059A6F4521213C /* TuxFlashApp.swift */; };
+		30B88F0E686C5B40D1834609 /* DiskUsageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65C713E4CEA58FAD35F92AA2 /* DiskUsageTests.swift */; };
 		3984AE1867E0995DD34C012D /* WriteJob.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69B01F2B5B023D550B61AD47 /* WriteJob.swift */; };
 		3AE35F4D970FE310B42DD650 /* StatusBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AE414AB8B5C445ACF1AC1CD /* StatusBar.swift */; };
 		3D224EB16E5F6F5552C9E851 /* SystemDisk.swift in Sources */ = {isa = PBXBuildFile; fileRef = C44189C25FE88EC61309A12A /* SystemDisk.swift */; };
@@ -36,6 +37,7 @@
 		872DC425F0F4CE150065B29E /* ImageWriterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 729F503E3D0A2E5F115E2FE1 /* ImageWriterTests.swift */; };
 		873B889F320E15CE96F30D1E /* ImageWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E1E841021284914B09FED25 /* ImageWriter.swift */; };
 		87F2EB2899C02E69F26A562E /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65F25907199525468D6E0CD1 /* Localization.swift */; };
+		8B783D4C629D257A05751967 /* DiskUsage.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5FFF07E2F4E24FA965EEA7E /* DiskUsage.swift */; };
 		8C68CA12377D8BEA7A864756 /* DiskInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 354D28F1CC689B67ED321DD1 /* DiskInfo.swift */; };
 		8D31B1D3001421927DD72DD2 /* GuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B8E265CD747315A76F4539A /* GuideView.swift */; };
 		906574FBB94031EC2A81D62D /* ThroughputMeter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5A0744174979AA8991224EF /* ThroughputMeter.swift */; };
@@ -47,6 +49,7 @@
 		A03919CD411D188944B9E0E2 /* FormatJob.swift in Sources */ = {isa = PBXBuildFile; fileRef = E08DC646B835C5E92EF1B256 /* FormatJob.swift */; };
 		A1DB19A1D50B3EB7FD481139 /* FormatOptionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EB54FF4D78E4FF8B379B4C0 /* FormatOptionsView.swift */; };
 		A44233A7BC0BA5A65B5B7573 /* ByteFormatTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F73368B46DDE3CD5A155F49 /* ByteFormatTests.swift */; };
+		A5DAC4ACB8D6DCE2E3500B4C /* DiskUsageBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A265A01F2E119103A580B63 /* DiskUsageBar.swift */; };
 		AF4B0E70E8F5C0D8DEFAA3A5 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = ED2EF700DCF52BE1B3CC2A38 /* Localizable.strings */; };
 		BFDB73B0F867F88F0565E540 /* BlockPlanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A01E8EC1AFCF5AA0525C182 /* BlockPlanTests.swift */; };
 		C000D207503FFCEBDA55651F /* ClickFocusMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA3C5D88703BD0C30877ED35 /* ClickFocusMonitor.swift */; };
@@ -86,6 +89,7 @@
 		2877F733F099FAF1992B4240 /* AuthorizedDeviceOpenerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthorizedDeviceOpenerTests.swift; sourceTree = "<group>"; };
 		354D28F1CC689B67ED321DD1 /* DiskInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiskInfo.swift; sourceTree = "<group>"; };
 		390354F9EEE7A713DE713DD4 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		3A265A01F2E119103A580B63 /* DiskUsageBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiskUsageBar.swift; sourceTree = "<group>"; };
 		3D60E04D2DAA79A624E3ACE8 /* Logger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Logger.swift; sourceTree = "<group>"; };
 		3DF4512BCD0A52A98E11DD1D /* ErrorHandlingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ErrorHandlingTests.swift; sourceTree = "<group>"; };
 		3EB54FF4D78E4FF8B379B4C0 /* FormatOptionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormatOptionsView.swift; sourceTree = "<group>"; };
@@ -96,6 +100,7 @@
 		53BE7918D89D415F150CD487 /* VerificationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VerificationTests.swift; sourceTree = "<group>"; };
 		5AE414AB8B5C445ACF1AC1CD /* StatusBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBar.swift; sourceTree = "<group>"; };
 		65C00A960ED54B0D16E660E8 /* DevicePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevicePicker.swift; sourceTree = "<group>"; };
+		65C713E4CEA58FAD35F92AA2 /* DiskUsageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiskUsageTests.swift; sourceTree = "<group>"; };
 		65F25907199525468D6E0CD1 /* Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localization.swift; sourceTree = "<group>"; };
 		69B01F2B5B023D550B61AD47 /* WriteJob.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WriteJob.swift; sourceTree = "<group>"; };
 		6E1E841021284914B09FED25 /* ImageWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageWriter.swift; sourceTree = "<group>"; };
@@ -130,6 +135,7 @@
 		EB296E2A93E282157DC5DECE /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		ECD4E81515B33375F3869E90 /* HoverEffects.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoverEffects.swift; sourceTree = "<group>"; };
 		EFEE391C3532B3749C9B1790 /* DiskFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiskFilterTests.swift; sourceTree = "<group>"; };
+		F5FFF07E2F4E24FA965EEA7E /* DiskUsage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiskUsage.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -140,6 +146,7 @@
 				20EF06B567F5328098D0205B /* Components.swift */,
 				65C00A960ED54B0D16E660E8 /* DevicePicker.swift */,
 				A81AC8E48C10EBC22D60B78F /* Dialogs.swift */,
+				3A265A01F2E119103A580B63 /* DiskUsageBar.swift */,
 				3EB54FF4D78E4FF8B379B4C0 /* FormatOptionsView.swift */,
 				AA0E9F8FD7384F8D8F622A11 /* GuideContent.swift */,
 				1B8E265CD747315A76F4539A /* GuideView.swift */,
@@ -173,6 +180,7 @@
 			children = (
 				354D28F1CC689B67ED321DD1 /* DiskInfo.swift */,
 				88DEC50BF974B2BC2B81224E /* DiskMonitor.swift */,
+				F5FFF07E2F4E24FA965EEA7E /* DiskUsage.swift */,
 				07176CCF9ED2D66287537CBF /* DiskUtil.swift */,
 				17899C89FA9C24475475724E /* FormatOptions.swift */,
 				9F45ECD91FA43ECAB02D0E20 /* MountBlocker.swift */,
@@ -202,6 +210,7 @@
 				0A01E8EC1AFCF5AA0525C182 /* BlockPlanTests.swift */,
 				1F73368B46DDE3CD5A155F49 /* ByteFormatTests.swift */,
 				EFEE391C3532B3749C9B1790 /* DiskFilterTests.swift */,
+				65C713E4CEA58FAD35F92AA2 /* DiskUsageTests.swift */,
 				AED3531F29FAF23B524A5E66 /* DiskUtilTests.swift */,
 				3DF4512BCD0A52A98E11DD1D /* ErrorHandlingTests.swift */,
 				0061D9BC84EAB5841227D177 /* ImageInspectorTests.swift */,
@@ -367,6 +376,7 @@
 				BFDB73B0F867F88F0565E540 /* BlockPlanTests.swift in Sources */,
 				A44233A7BC0BA5A65B5B7573 /* ByteFormatTests.swift in Sources */,
 				54BF6393B22FA41A0CE820F8 /* DiskFilterTests.swift in Sources */,
+				30B88F0E686C5B40D1834609 /* DiskUsageTests.swift in Sources */,
 				598AB15285C23E9C2DD43FFB /* DiskUtilTests.swift in Sources */,
 				CAA1F1BD91C51C2FDB1B967B /* ErrorHandlingTests.swift in Sources */,
 				9F30E779DB4B2A4BE832D35B /* ImageInspectorTests.swift in Sources */,
@@ -393,6 +403,8 @@
 				425AADDCAFF970C0C25C1B2E /* DiskAccess.swift in Sources */,
 				8C68CA12377D8BEA7A864756 /* DiskInfo.swift in Sources */,
 				2ACFEF4F248207B75DB63B09 /* DiskMonitor.swift in Sources */,
+				8B783D4C629D257A05751967 /* DiskUsage.swift in Sources */,
+				A5DAC4ACB8D6DCE2E3500B4C /* DiskUsageBar.swift in Sources */,
 				DD602343E842444BD8967C3C /* DiskUtil.swift in Sources */,
 				4650AD1F10C831B24D519B81 /* DiskWiper.swift in Sources */,
 				A03919CD411D188944B9E0E2 /* FormatJob.swift in Sources */,

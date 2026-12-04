@@ -124,11 +124,15 @@ final class DiskMonitor {
 
     /// Called on the main actor after every change of `disks`.
     var onChange: (([DiskInfo]) -> Void)?
+    /// Called on the main actor when a partition appears, disappears, mounts or unmounts.
+    var onPartitionsChange: (() -> Void)?
 
     private let log: LogStore
     private let protectedDisks: Set<String>
     private var session: DASession?
     private var byName: [String: DiskInfo] = [:]
+    /// Partitions (and whole-disk file systems) by their own BSD name.
+    private var partitionsByName: [String: PartitionInfo] = [:]
 
     init(log: LogStore) {
         self.log = log
@@ -145,21 +149,20 @@ final class DiskMonitor {
         self.session = session
 
         let context = Unmanaged.passUnretained(self).toOpaque()
-        let wholeOnly = [kDADiskDescriptionMediaWholeKey as String: true] as CFDictionary
-
-        DARegisterDiskAppearedCallback(session, wholeOnly, { disk, context in
+        // Whole disks are the targets; their partitions only feed the usage bar.
+        DARegisterDiskAppearedCallback(session, nil, { disk, context in
             guard let context else { return }
             let monitor = Unmanaged<DiskMonitor>.fromOpaque(context).takeUnretainedValue()
             MainActor.assumeIsolated { monitor.update(disk) }
         }, context)
 
-        DARegisterDiskDisappearedCallback(session, wholeOnly, { disk, context in
+        DARegisterDiskDisappearedCallback(session, nil, { disk, context in
             guard let context else { return }
             let monitor = Unmanaged<DiskMonitor>.fromOpaque(context).takeUnretainedValue()
             MainActor.assumeIsolated { monitor.remove(disk) }
         }, context)
 
-        DARegisterDiskDescriptionChangedCallback(session, wholeOnly, nil, { disk, _, context in
+        DARegisterDiskDescriptionChangedCallback(session, nil, nil, { disk, _, context in
             guard let context else { return }
             let monitor = Unmanaged<DiskMonitor>.fromOpaque(context).takeUnretainedValue()
             MainActor.assumeIsolated { monitor.update(disk) }
@@ -171,9 +174,17 @@ final class DiskMonitor {
     /// Current description of a disk by BSD name, for the pre-start re-check.
     func currentInfo(bsdName: String) -> DiskInfo? { byName[bsdName] }
 
+    /// Partitions of a whole disk, or the file system written straight onto it.
+    func partitions(of wholeDisk: String) -> [PartitionInfo] {
+        partitionsByName.values.filter { MountBlocker.belongs($0.bsdName, to: wholeDisk) }
+    }
+
     private func update(_ disk: DADisk) {
-        guard let raw = DADiskCopyDescription(disk) as? [String: Any] else { return }
+        guard let description = DADiskCopyDescription(disk) as? [String: Any] else { return }
+        let raw = Self.debugTreatingImagesAsSticks(description)
         let bsdName = Self.bsdName(of: disk)
+        updatePartition(bsdName: bsdName, raw)
+        guard raw[kDADiskDescriptionMediaWholeKey as String] as? Bool == true else { return }
 
         switch DiskFilter.evaluate(raw, protectedDisks: protectedDisks) {
         case .success(let info):
@@ -192,10 +203,57 @@ final class DiskMonitor {
     }
 
     private func remove(_ disk: DADisk) {
-        guard let bsdName = Self.bsdName(of: disk),
-              let info = byName.removeValue(forKey: bsdName) else { return }
+        guard let bsdName = Self.bsdName(of: disk) else { return }
+        if partitionsByName.removeValue(forKey: bsdName) != nil { onPartitionsChange?() }
+        guard let info = byName.removeValue(forKey: bsdName) else { return }
         log.info(L("Від'єднано: %@", info.displayName))
         publish()
+    }
+
+    /// A partition, or a whole disk that carries a file system itself (no partition table).
+    private func updatePartition(bsdName: String?, _ raw: [String: Any]) {
+        guard let bsdName else { return }
+        let isWhole = raw[kDADiskDescriptionMediaWholeKey as String] as? Bool == true
+        let kind = raw[kDADiskDescriptionVolumeKindKey as String] as? String
+        let info: PartitionInfo?
+        if isWhole && (kind ?? "").isEmpty {
+            info = nil
+        } else {
+            info = PartitionInfo(
+                bsdName: bsdName,
+                sizeBytes: (raw[kDADiskDescriptionMediaSizeKey as String] as? NSNumber)?.int64Value ?? 0,
+                volumeName: raw[kDADiskDescriptionVolumeNameKey as String] as? String,
+                volumeKind: kind,
+                volumeType: raw[kDADiskDescriptionVolumeTypeKey as String] as? String,
+                content: raw[kDADiskDescriptionMediaContentKey as String] as? String,
+                mountPath: raw[kDADiskDescriptionVolumePathKey as String] as? URL
+            )
+        }
+        guard partitionsByName[bsdName] != info else { return }
+        partitionsByName[bsdName] = info
+        onPartitionsChange?()
+    }
+
+    /// Debug builds, TUXFLASH_DEBUG_DISK_IMAGES=1: attached disk images (`hdiutil attach`)
+    /// are listed as USB sticks, to try the UI and whole operations without real hardware.
+    private static func debugTreatingImagesAsSticks(_ raw: [String: Any]) -> [String: Any] {
+        #if DEBUG
+        guard ProcessInfo.processInfo.environment["TUXFLASH_DEBUG_DISK_IMAGES"] == "1" else { return raw }
+        let model = raw[kDADiskDescriptionDeviceModelKey as String] as? String
+        let bus = raw[kDADiskDescriptionDeviceProtocolKey as String] as? String
+        guard model == "Disk Image" || bus == "Virtual Interface" else { return raw }
+        var raw = raw
+        raw[kDADiskDescriptionDeviceModelKey as String] = "Test Image"
+        raw[kDADiskDescriptionDeviceVendorKey as String] = "TuxFlash"
+        raw[kDADiskDescriptionDeviceProtocolKey as String] = "USB"
+        raw[kDADiskDescriptionMediaNameKey as String] = "Test Image Media"
+        raw[kDADiskDescriptionDeviceInternalKey as String] = false
+        raw[kDADiskDescriptionMediaRemovableKey as String] = true
+        raw[kDADiskDescriptionMediaEjectableKey as String] = true
+        return raw
+        #else
+        return raw
+        #endif
     }
 
     private func publish() {

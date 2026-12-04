@@ -117,6 +117,7 @@ Debug builds only (`.build/debug/TuxFlash`), set as environment variables:
 | `TUXFLASH_DEBUG_FORCE_HOVER=1` | show every hover effect at once |
 | `TUXFLASH_DEBUG_DEMO=1` | toggle drawers, mode and the guide sidebar every 2 s (animation captures) |
 | `TUXFLASH_DEBUG_DUMP_MENU=1` | print the app menu to stderr |
+| `TUXFLASH_DEBUG_DISK_IMAGES=1` | list attached disk images (`hdiutil attach`) as USB sticks |
 
 For a one-off language: `.build/debug/TuxFlash -AppleLanguages '(uk)'`.
 

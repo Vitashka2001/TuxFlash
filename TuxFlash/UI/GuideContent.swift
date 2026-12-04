@@ -53,6 +53,7 @@ enum GuideContent {
             .terms([
                 ("Пристрій", "Флешка, з якою працюємо. У списку лише зовнішні знімні диски; системний диск Mac не показується ніколи. Під списком — шина, тип і розмір «як на упаковці»."),
                 ("⏏ (кнопка поруч)", "Безпечно вилучити флешку, як у Finder."),
+                ("Смужка зайнятості", "Що зараз на флешці: синім — зайняте файлами, світло-синім — вільне місце, сірим — розділи, які macOS не відкриває (Linux, записаний образ), порожнім — місце поза розділами. Наведіть на частину смужки, щоб побачити розділ."),
                 ("Дія", "«Записати образ» — зробити завантажувальну флешку. «Форматувати» — очистити флешку для звичайних файлів."),
             ]),
             .heading("Запис образу"),
@@ -205,6 +206,7 @@ enum GuideContent {
             .terms([
                 ("Device", "The stick to work with. Only external removable disks are listed; the Mac's system disk is never shown. Below the list: bus, type and the size “as printed on the package”."),
                 ("⏏ (next to it)", "Safely eject the stick, as in Finder."),
+                ("Usage bar", "What is on the stick now: blue is taken by files, light blue is free space, grey is partitions macOS does not open (Linux, a written image), empty is space outside any partition. Hover over a part of the bar to see the partition."),
                 ("Action", "“Write image” makes a bootable stick. “Format” erases it for ordinary files."),
             ]),
             .heading("Writing an image"),
